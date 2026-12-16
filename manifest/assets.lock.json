@@ -89,7 +89,8 @@
     "bytes": 18157185168,
     "sha256": "0975d6b77b5f510b99547d6724a208e36527df654e8f6134f59ece3f9f30da58",
     "urls": [
-      "https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/resolve/1498bcb8aaebb230bae82c34b02ecc4087beebac/flux-2-klein-9b.safetensors"
+      "https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/resolve/1498bcb8aaebb230bae82c34b02ecc4087beebac/flux-2-klein-9b.safetensors",
+      "https://huggingface.co/dci05049/flux2-klein-9b/resolve/dd4916078fdb40f9deca0b402df1c7ea08e6cba4/flux-2-klein-9b.safetensors"
     ],
     "proof": "https://huggingface.co/api/models/black-forest-labs/FLUX.2-klein-9B/revision/main?blobs=true",
     "probe": {
@@ -102,7 +103,21 @@
     "nodes": [
       1239
     ],
-    "identity_source": "https://huggingface.co/api/models/black-forest-labs/FLUX.2-klein-9B/revision/main?blobs=true"
+    "identity_source": "https://huggingface.co/api/models/black-forest-labs/FLUX.2-klein-9B/revision/main?blobs=true",
+    "primary_token": "HF_TOKEN",
+    "anonymous_urls": [
+      "https://huggingface.co/dci05049/flux2-klein-9b/resolve/dd4916078fdb40f9deca0b402df1c7ea08e6cba4/flux-2-klein-9b.safetensors"
+    ],
+    "fallback_evidence": {
+      "source_metadata": "https://huggingface.co/api/models/dci05049/flux2-klein-9b/revision/dd4916078fdb40f9deca0b402df1c7ea08e6cba4?blobs=true",
+      "status": 206,
+      "offsets": [
+        1,
+        4539296292,
+        9078592584,
+        13617888876
+      ]
+    }
   },
   {
     "bytes": 8664848742,

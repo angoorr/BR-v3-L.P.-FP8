@@ -51,6 +51,33 @@ def check_url(url):
 def pieces(n):
     return 1 + (n > 400_000_000) + (n > 1_000_000_000) + (n > 8_000_000_000)
 
+def range_count(size, destination, cap):
+    count = pieces(size)
+    if destination.startswith("vae/") and 64 * 1024**2 <= size <= 400_000_000:
+        count = 3
+    if count > 1:
+        count *= 2
+    if cap:
+        if cap not in "12345678" or len(cap) != 1:
+            raise InstallIssue("MODEL_STREAMS_PER_LARGE_FILE must be 1 through 8")
+        count = min(count, max(2 if size > 400_000_000 else 1, int(cap)))
+    return count
+
+
+def staging_layout(lockdir, digest, size, requested):
+    prefix = f"{digest}-{size}-"
+    for count in dict.fromkeys((requested, *range(8, 0, -1))):
+        stage = lockdir / f"{prefix}{count}"
+        direct = any((stage / "direct-stage").glob("range-*.cursor"))
+        pieces_exist = any(piece.is_file() and piece.stat().st_size
+                           for piece in (stage / f"piece-{i}" for i in range(count)))
+        if direct or pieces_exist:
+            if direct and pieces_exist:
+                raise InstallIssue("Conflicting resume data in direct and separate range files")
+            return stage, count, direct
+    return lockdir / f"{prefix}{requested}", requested, False
+
+
 def log(msg):
     print(msg, flush=True)
 
@@ -64,19 +91,20 @@ def headers_for(url):
     return {'Authorization':'Bearer '+token} if token else {}
 
 @contextlib.asynccontextmanager
-async def response(client, url, start, end, validator=None):
+async def response(client, url, start, end, validator=None, *, anonymous=False):
     origin = urlsplit(url).netloc
     for _ in range(9):
         if isinstance(getattr(getattr(client, "connector", None), "_resolver", None), PublicResolver):
             check_url(url)
         if urlsplit(url).scheme != 'https' and not (client is not None and urlsplit(url).hostname=='127.0.0.1'):
             raise ValueError('HTTPS source required')
-        async with client.get(url,headers={**(headers_for(url) if urlsplit(url).netloc == origin else {}),**({'If-Range':validator} if validator else {}),'Range':f'bytes={start}-{end}','Accept-Encoding':'identity'},allow_redirects=False) as r:
+        async with client.get(url,headers={**(headers_for(url) if not anonymous and urlsplit(url).netloc == origin else {}),**({'If-Range':validator} if validator else {}),'Range':f'bytes={start}-{end}','Accept-Encoding':'identity'},allow_redirects=False) as r:
             if r.status in (301,302,303,307,308):
                 url=urljoin(url,r.headers['Location'])
                 continue
             if r.status in (429,503):
                 delay=r.headers.get('Retry-After','1')
+                r.release()
                 await asyncio.sleep(min(30,int(delay)) if delay.isdigit() else 2)
             if r.status==401 and urlsplit(url).netloc in ('civitai.com','civitai.red'):
                 raise CivitaiUnauthorized('HTTP 401: check CIVITAI_TOKEN secret binding and access to the requested file ID')
@@ -144,7 +172,7 @@ def sync_piece(target):
         os.fsync(written.fileno())
 
 
-async def move_piece(client, a, target, start, end, index, sources, offsets, checkpoint=None):
+async def move_piece(client, a, target, start, end, index, sources, offsets, checkpoint=None, extra_slots=None):
     if checkpoint is None:
         received = target.stat().st_size if target.exists() else 0
     else:
@@ -157,7 +185,9 @@ async def move_piece(client, a, target, start, end, index, sources, offsets, che
         if start+received>end:return
         cursor=start+received
         try:
-            async with response(client,source,cursor,end,a.get('_etags',{}).get(source)) as r:
+            slot = extra_slots if index and extra_slots is not None else contextlib.nullcontext()
+            async with slot, response(client, source, cursor, end, a.get("_etags", {}).get(source),
+                                anonymous=source in a.get("anonymous_urls", ())) as r:
                 tag=a.get("_etags",{}).get(source)
                 if tag and r.headers.get("ETag")!=tag:raise OSError("source validator changed")
                 expected=f"bytes {cursor}-{end}/{a['bytes']}"
@@ -234,7 +264,7 @@ def verify(path,a,digest=None):
     from safetensors import safe_open
     with safe_open(str(path),framework='np') as f:return bool(f.keys())
 
-async def install(client,a,root):
+async def install(client,a,root,extra_slots=None):
     import fcntl
     dest=root/'models'/a['destination']
     dest.parent.mkdir(parents=True,exist_ok=True)
@@ -242,9 +272,9 @@ async def install(client,a,root):
     lockdir.mkdir(parents=True,exist_ok=True)
     with (lockdir/'install.lock').open('ab') as lock:
         await asyncio.to_thread(fcntl.flock,lock,fcntl.LOCK_EX)
-        await locked(client,a,dest,lockdir)
+        await locked(client,a,dest,lockdir,extra_slots)
 
-async def locked(client,a,dest,lockdir):
+async def locked(client,a,dest,lockdir,extra_slots=None):
     tic=time.monotonic()
     offsets=[]
     size=a.get('bytes')
@@ -277,7 +307,8 @@ async def locked(client,a,dest,lockdir):
                 continue
             try:
                 offset=1 if primary_token or a.get('range_check')=='requires_pod_auth' else 0
-                async with response(client,url,offset,offset) as r:
+                async with response(client, url, offset, offset,
+                                    anonymous=url in a.get("anonymous_urls", ())) as r:
                     m=re.fullmatch(rf'bytes {offset}-{offset}/(\d+)',r.headers.get('Content-Range',''))
                     if not m or (size and int(m[1])!=size) or await r.content.readexactly(1)==b'':continue
                     size=int(m[1]);sources.append(url)
@@ -288,29 +319,36 @@ async def locked(client,a,dest,lockdir):
                 reason=str(e) if type(e) in (OSError,CivitaiUnauthorized) else type(e).__name__
                 log(f'{dest.name}: range probe at {urlsplit(url).hostname} failed ({reason})')
                 continue
-        if not sources:raise RuntimeError('No compatible range source for '+dest.name+'; provide a direct same-hash mirror')
+        if not sources:
+            if a.get("gated") and primary_token == "HF_TOKEN":
+                raise InstallIssue(
+                    "No compatible source for the gated Hugging Face file. "
+                    "Accept the model terms on the publisher’s repository and grant that account’s "
+                    "RunPod HF_TOKEN read access to the repository, or restore a verified same-hash fallback"
+                )
+            raise RuntimeError("No compatible range source for " + dest.name + ". Supply a direct same-hash mirror")
+        if sources[0] in a.get("anonymous_urls", ()):
+            log(f"{dest.name}: using the verified public fallback without an authorization header")
         discovered_size = not a.get('bytes')
         a['bytes']=size
         if discovered_size and await asyncio.to_thread(verify,dest,a):
             log('Cached and verified '+dest.name);return
-        count=pieces(size)
-        if a["destination"].startswith("vae/") and 64 * 1024**2 <= size <= 400_000_000:
-            count = 3
-        limit=os.getenv('MODEL_STREAMS_PER_LARGE_FILE')
-        if limit:
-            if limit not in ('1','2','3','4'):raise InstallIssue('MODEL_STREAMS_PER_LARGE_FILE must be 1 through 4')
-            count=min(count,max(2 if size > 400_000_000 else 1,int(limit)))
+        requested = range_count(size, a["destination"], os.getenv("MODEL_STREAMS_PER_LARGE_FILE"))
+        stage, count, has_direct_resume = staging_layout(lockdir, a["sha256"], size, requested)
+        if count != requested:
+            log(f"{dest.name}: resuming existing {count}-piece layout (new transfers use {requested})")
         offsets.extend([0]*count)
         phase = 'downloading'
         log(f'Start {dest.name}: {size} bytes, {count} pieces from {urlsplit(sources[0]).hostname}')
-        stage=lockdir/(a['sha256']+'-'+str(size)+'-'+str(count))
         stage.mkdir(exist_ok=True)
         parts=[stage/f'piece-{i}' for i in range(count)]
         stage_mode = os.getenv("MODEL_MULTIPART_STAGE", "direct") or "direct"
         if stage_mode not in ("direct", "pieces"):
             raise InstallIssue("MODEL_MULTIPART_STAGE must be direct or pieces")
-        use_direct = (count > 1 and size >= DIRECT_STAGE_MIN and stage_mode == "direct"
-                      and not any(piece.exists() for piece in parts))
+        use_direct = has_direct_resume or (
+            count > 1 and size >= DIRECT_STAGE_MIN and stage_mode == "direct"
+            and not any(piece.exists() for piece in parts)
+        )
         if use_direct:
             partial = stage / "direct-stage" / "payload"
             partial.parent.mkdir(exist_ok=True)
@@ -322,7 +360,7 @@ async def locked(client,a,dest,lockdir):
         else:
             cursors = [None]*count
         jobs = [move_piece(client, a, partial if use_direct else part, size*i//count,
-                           size*(i+1)//count-1, i, sources, offsets, cursors[i])
+                           size*(i+1)//count-1, i, sources, offsets, cursors[i], extra_slots)
                 for i, part in enumerate(parts)]
         statuses=await asyncio.gather(*jobs,return_exceptions=True)
         errors=[s for s in statuses if isinstance(s,Exception)]
@@ -420,6 +458,9 @@ async def main():
     per_origin = setting("MODEL_MAX_CONNECTIONS_PER_ORIGIN",maximum,maximum)
     timeout = setting("MODEL_TRANSFER_TIMEOUT",3600,86400)
     slots = asyncio.Semaphore(workers)
+    # Reserve room for the first range or source probes of other files.
+    # The connector still enforces the hard global and per-host socket limits.
+    extra_slots = asyncio.Semaphore(maximum - min(count, workers, maximum // 2))
     resolver = PublicResolver()
     connector = aiohttp.TCPConnector(limit=maximum,limit_per_host=per_origin,resolver=resolver,force_close=True)
     async with aiohttp.ClientSession(connector=connector, cookie_jar=aiohttp.DummyCookieJar(),
@@ -434,7 +475,7 @@ async def main():
                             raise InstallIssue("The optional character conflicts with a fixed model filename. Use CHARACTER_LORA_FILENAME to give the optional character a unique name")
                         log(f"{Path(row['destination']).name}: already scheduled as a fixed model")
                     else:
-                        await install(client,row,root)
+                        await install(client,row,root,extra_slots)
                     if asset is None:
                         state = root/".model-staging/character-selection.json"
                         temporary = state.with_suffix(".tmp")

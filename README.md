@@ -25,23 +25,29 @@ Node #17 already selects `mila-volkov.safetensors`. This template installs that 
 | `COMFYUI_PASSWORD` | RunPod secret for ComfyUI. Username is `admin`. |
 | `JUPYTER_PASSWORD` | A separate RunPod secret. Use its value for the Jupyter token. |
 | `CIVITAI_TOKEN` | RunPod secret with access to the requested files. RawGirl primary use and TextFusion access require it. |
-| `HF_TOKEN` | RunPod secret with read access to the private Mila repository and with the linked BFL model license accepted. |
+| `HF_TOKEN` | RunPod secret with read access to the private Mila repository when enabled. Access to the linked BFL repository is needed for the official FLUX source. The verified public fallback does not receive the token. |
 | `CHARACTER_LORA_URL` | `https://huggingface.co/angoorr/character-loras/resolve/main/mila-volkov.safetensors` |
 | `CHARACTER_LORA_FILENAME` / `CHARACTER_LORA_SHA256` | Leave blank. The installer resolves private metadata for the exact committed file. |
 | `MODEL_DOWNLOAD_WORKERS` | Leave blank for 28 fixed jobs plus the configured character. |
-| `MODEL_STREAMS_PER_LARGE_FILE` | Leave blank for the size tiers. |
+| `MODEL_STREAMS_PER_LARGE_FILE` | Leave blank for the doubled size tiers. Optional integer cap from 1 to 8. Files over 400 MB retain at least two ranges. Existing staged downloads finish with their original range layout. |
 | `MODEL_MULTIPART_STAGE` | Leave blank for direct staging on large files. |
-| `MODEL_MAX_CONNECTIONS` / `MODEL_MAX_CONNECTIONS_PER_ORIGIN` | Leave blank for a budget of 64. The transport pool can queue ranges when the limit is reached. |
+| `MODEL_MAX_CONNECTIONS` / `MODEL_MAX_CONNECTIONS_PER_ORIGIN` | Leave blank for a budget of 64. Extra ranges queue within this budget, with capacity reserved for each file's first range and source probes. |
 | `MODEL_TRANSFER_TIMEOUT` | Optional. Defaults to 3600 seconds. |
 | `COMFYUI_PUBLIC` | Leave blank for the protected gateway. |
 
 [NVIDIA CUDA driver compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/latest/minor-version-compatibility.html) · [BFL model license and access](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B)
 
+## FLUX Klein access troubleshooting
+
+Mila's private repo and the BFL repo grant access separately. If the official FLUX source reports HTTP 401 or 403, sign in to Hugging Face, accept the terms on the BFL model page, and verify the account that owns `HF_TOKEN` can access it. For a fine-grained token, grant access to the gated model as well as read access to Mila if you use the character. The same SHA-256 fallback is automatic. If both sources are unavailable, the workflow remains incomplete and the interfaces stay up for diagnosis. [Gated model access](https://huggingface.co/docs/hub/models-gated) · [Token scopes](https://huggingface.co/docs/hub/security-tokens)
+
 ## Weight manifest and startup budget
 
-All 28 fixed assets are hash-locked. RawGirl, SkinDetails and Real 3D use the exact Civitai file IDs first and HF only after verified size and SHA-256 equality. TextFusion uses the supplied Civitai file ID and requires authorized access. The secondary archive URL was not promoted because its file identity has not been established. Beyondrealism2, the other listed LoRAs, and the auxiliary models use commit-pinned Hugging Face links where supplied. The full paths, source URLs and hashes are in `manifest/assets.lock.json`.
+All 28 fixed assets are hash-locked. RawGirl, SkinDetails and Real 3D use the exact Civitai file IDs first and HF only after verified size and SHA-256 equality. TextFusion uses the supplied Civitai file ID and requires authorized access. The secondary TextFusion archive URL was not promoted because its file identity has not been established. FLUX Klein #1239 prefers the official gated repository when HF_TOKEN is present. The fallback has the same published SHA-256 and size as the original checkpoint. Both sources must pass range validation, and the finished checkpoint must pass the existing full-file SHA-256 and format checks. Beyondrealism2, the other listed LoRAs, and the auxiliary models use commit-pinned Hugging Face links where supplied. The full paths, source URLs and hashes are in `manifest/assets.lock.json`.
 
-The image keeps the four-way PyTorch filesystem partition and publishes gzip level 9 with inherited compression preserved. RunPod controls host-level layer extraction. The downloader starts concurrently with both UIs, applies the two/three/four-range size tiers and logs cumulative bytes and interval MB/s every five seconds. Its default slow threshold is 2 MB/s per active connection averaged over 25 seconds, with bounded retry at the next unwritten byte. Orphaned pieces stay staged through retries, files are published atomically only after verification, and one failed model keeps the ready marker false while healthy services stay available.
+The image keeps the four-way PyTorch filesystem partition and publishes gzip level 9 with inherited compression preserved. RunPod controls host-level layer extraction. The downloader starts concurrently with both UIs, applies the doubled four/six/eight-range size tiers for multipart files and logs cumulative bytes and interval MB/s every five seconds. Its default slow threshold is 2 MB/s per active connection averaged over 25 seconds, with bounded retry at the next unwritten byte. Orphaned pieces stay staged through retries, files are published atomically only after verification, and one failed model keeps the ready marker false while healthy services stay available.
+
+Defaults for fresh transfers are four ranges above 400 MB through 1 GB, six above 1 GB through 8 GB, and eight above 8 GB. The two VAEs that previously used three ranges now use six. Single-stream files stay single-stream. With all 28 fixed assets, 101 ranges are eligible to run across the download, or 105 with the 457 MB character. Available connections are shared, so some ranges wait. The Container log shows the actual part count selected per file, plus a separate line if an existing download uses its earlier layout. Every range checks HTTP 206 and exact Content-Range, while the whole file passes SHA-256 and format verification before publication.
 
 The fixed download totals **90.930 GB**. With a 457 MB Mila file, budget **91.387 GB** of resident model bytes. Temporary additional assembly space is about **8.07 GB** for eligible smaller multipart files with direct staging enabled, plus up to **0.457 GB** for Mila. Add 25 GB for expanded image/layers and 25 GB for outputs and working margin. That gives **149.0 GB** without Mila and **149.9 GB** with her. Use 160 GB and confirm actual device usage in the first run.
 
@@ -53,7 +59,7 @@ If image pull, verification and browser readiness consume 3 minutes, the remaini
 | `diffusion_models/Beyondrealism2.safetensors` | #1199 | 12.8201 | [Primary](https://huggingface.co/dci05049/krea2/resolve/62475043ab2225e968e4c5f1f58a279102cd0302/Beyondrealism2.safetensors) |
 | `text_encoders/qwen3vl_4b_bf16.safetensors` | #3, #1200 | 8.8757 | [Primary](https://huggingface.co/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71/text_encoders/qwen3vl_4b_bf16.safetensors) |
 | `vae/wan_2.1_vae.safetensors` | #2, #1201 | 0.2538 | [Primary](https://huggingface.co/Comfy-Org/Wan-2.1/resolve/d6258323e18f14c60d37899da97ca555f3118259/split_files/vae/wan_2.1_vae.safetensors) |
-| `diffusion_models/flux-2-klein-9b.safetensors` | #1239 | 18.1572 | [Primary](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/resolve/1498bcb8aaebb230bae82c34b02ecc4087beebac/flux-2-klein-9b.safetensors) |
+| `diffusion_models/flux-2-klein-9b.safetensors` | #1239 | 18.1572 | [Primary](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/resolve/1498bcb8aaebb230bae82c34b02ecc4087beebac/flux-2-klein-9b.safetensors) · [Verified alternative](https://huggingface.co/dci05049/flux2-klein-9b/resolve/dd4916078fdb40f9deca0b402df1c7ea08e6cba4/flux-2-klein-9b.safetensors) |
 | `text_encoders/qwen_3_8b_fp8mixed.safetensors` | #1240 | 8.6648 | [Primary](https://huggingface.co/Comfy-Org/Flux-2-Klein-9B/resolve/1138ce884c8e977cdacacbe779784fec4426bb3f/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors) |
 | `vae/flux2-vae.safetensors` | #1241 | 0.3362 | [Primary](https://huggingface.co/Comfy-Org/flux2-dev/resolve/9630c1b4b6e690497ae0c19bb6b1b35d4ebedcb7/split_files/vae/flux2-vae.safetensors) |
 | `gguf/Qwen3.6-27B-Q4_K_M.gguf` | #1292 | 19.4037 | [Primary](https://huggingface.co/ggml-org/Qwen3.6-27B-GGUF/resolve/2a220fd65bf206d69f087f315309b5e031892227/Qwen3.6-27B-Q4_K_M.gguf) |

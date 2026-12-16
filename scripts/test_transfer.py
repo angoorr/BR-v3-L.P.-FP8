@@ -23,13 +23,26 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
         self.actions=[]
         self.slow_fixture_active=False
         self.staged_prefix=None
+        self.request_auth=[]
+        self.parallel_payloads=None
+        self.payloads_arrived=asyncio.Event()
         async def serve(req):
             start,end=map(int,req.headers['Range'][6:].split('-'))
             self.log.append((req.path,start,end))
+            self.request_auth.append((req.path, req.headers.get("Authorization")))
+            if req.path == "/gated":
+                return web.Response(status=403)
+            if self.parallel_payloads is not None and end > start:
+                self.parallel_payloads -= 1
+                if self.parallel_payloads == 0:
+                    self.payloads_arrived.set()
+                await self.payloads_arrived.wait()
             mode=self.actions.pop(0) if end and self.actions else 'ok'
             if req.path=='/bad' or mode=='reject':return web.Response(body=b'no')
             data=self.raw[start:end+1]
             headers={'Content-Range':f'bytes {start}-{end}/{len(self.raw)}'}
+            if mode == "throttled":
+                return web.Response(status=429, headers={"Retry-After": "0"})
             if mode=='changed':data=b'x'*len(data)
             if mode=='wrong':headers['Content-Range']='bytes 0-1/2'
             if self.slow_fixture_active and req.path=='/b' and end>start:
@@ -195,7 +208,7 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.dest.read_bytes(),b'old')
     async def test_multipart(self):
         self.actions=['cut','ok','ok']
-        with patch.object(m,'pieces',return_value=3):await self.run_transfer()
+        with patch.object(m,'range_count',return_value=3):await self.run_transfer()
         starts=[s for u,s,e in self.log if e]
         self.assertCountEqual(starts,[0,len(self.raw)//3,len(self.raw)*2//3,1300])
         self.assertEqual(self.dest.read_bytes(),self.raw)
@@ -225,19 +238,52 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
 
     async def test_multipart_finishing_hashes_as_it_assembles(self):
         out = io.StringIO()
-        with patch.object(m,'pieces',return_value=3),contextlib.redirect_stdout(out):
+        with patch.object(m,'range_count',return_value=3),contextlib.redirect_stdout(out):
             await self.run_transfer()
         self.assertIn('received; assembling and hashing',out.getvalue())
         self.assertIn('Installed and verified',out.getvalue())
         self.assertNotIn('0.0 MB/s',out.getvalue())
         self.assertEqual(self.dest.read_bytes(),self.raw)
 
+    async def test_gated_denial_uses_anonymous_four_range_fallback(self):
+        official, mirror = self.url + "/gated", self.url + "/b"
+        self.asset.update(urls=[official, mirror], gated="auto", primary_token="HF_TOKEN",
+                          anonymous_urls=[mirror])
+        self.parallel_payloads = 4
+        with patch.dict(os.environ, {"HF_TOKEN": "fixture-token"}), \
+             patch.object(m, "headers_for", return_value={"Authorization": "Bearer fixture-token"}), \
+             patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "range_count", return_value=4):
+            await asyncio.wait_for(self.run_transfer(), timeout=5)
+        self.assertIn(("/gated", "Bearer fixture-token"), self.request_auth)
+        self.assertEqual([auth for path, auth in self.request_auth if path == "/b"], [None] * 5)
+        size = len(self.raw)
+        self.assertCountEqual([(start, end) for path, start, end in self.log if path == "/b" and end > start],
+                              [(size*i//4, size*(i+1)//4-1) for i in range(4)])
+        self.assertEqual(self.dest.read_bytes(), self.raw)
+
+    async def test_gated_official_stays_first_when_authorized(self):
+        official, mirror = self.url + "/a", self.url + "/b"
+        self.asset.update(urls=[official, mirror], gated="auto", primary_token="HF_TOKEN",
+                          anonymous_urls=[mirror])
+        with patch.dict(os.environ, {"HF_TOKEN": "fixture-token"}):
+            await self.run_transfer()
+        self.assertEqual([path for path, start, end in self.log if end > start], ["/a"])
+        self.assertEqual(self.dest.read_bytes(), self.raw)
+
+    async def test_gated_and_fallback_unavailable_keep_file_unpublished(self):
+        self.asset.update(urls=[self.url + "/gated", self.url + "/bad"], gated="auto",
+                          primary_token="HF_TOKEN", anonymous_urls=[self.url + "/bad"])
+        with patch.dict(os.environ, {"HF_TOKEN": "fixture-token"}):
+            with self.assertRaisesRegex(m.InstallIssue, "HF_TOKEN read access"):
+                await self.run_transfer()
+        self.assertFalse(self.dest.exists())
+
     async def test_direct_stage_resumes_without_fetching_completed_ranges(self):
         payload = bytes((i//997) % 251 for i in range(200000))
         self.raw = self.raw[:-200000] + payload
         self.asset["sha256"] = hashlib.sha256(self.raw).hexdigest()
         self.actions = ["cut", "ok", "ok"]
-        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "pieces", return_value=3):
+        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "range_count", return_value=3):
             with patch.object(m, "RETRIES", 1), self.assertRaises(ExceptionGroup):
                 await self.run_transfer()
             stage, = self.stage.glob("*/direct-stage")
@@ -256,7 +302,7 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
 
     async def test_direct_stage_retries_at_exact_offset_on_same_run(self):
         self.actions = ["cut", "ok", "ok"]
-        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "pieces", return_value=3):
+        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "range_count", return_value=3):
             await self.run_transfer()
         requests = [(url,start) for url,start,end in self.log if end]
         self.assertCountEqual(requests, [("/a",0),("/a",len(self.raw)//3),
@@ -266,16 +312,80 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
     async def test_direct_stage_rejects_bad_hash_and_preserves_destination(self):
         self.dest.write_bytes(b"old")
         self.actions = ["changed", "ok", "ok"]
-        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "pieces", return_value=3):
+        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "range_count", return_value=3):
             with self.assertRaisesRegex(ValueError, "Integrity failed"):
                 await self.run_transfer()
         self.assertEqual(self.dest.read_bytes(), b"old")
+
+    async def test_doubled_ranges_start_together_and_cover_exact_bytes(self):
+        size = len(self.raw)
+        with patch.object(m, "DIRECT_STAGE_MIN", 1):
+            for baseline in (2, 3, 4):
+                with self.subTest(baseline=baseline), patch.object(m, "pieces", return_value=baseline):
+                    self.dest.unlink(missing_ok=True)
+                    self.log.clear()
+                    self.payloads_arrived.clear()
+                    count = baseline * 2
+                    self.parallel_payloads = count
+                    await asyncio.wait_for(self.run_transfer(), timeout=5)
+                    self.assertCountEqual([(start, end) for _, start, end in self.log if end > start],
+                                          [(size*i//count, size*(i+1)//count-1) for i in range(count)])
+                    self.assertEqual(self.dest.read_bytes(), self.raw)
+
+    async def test_legacy_direct_layout_resumes_after_count_and_mode_change(self):
+        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "pieces", return_value=4):
+            self.actions = ["cut", "ok", "ok", "ok"]
+            with patch.dict(os.environ, {"MODEL_STREAMS_PER_LARGE_FILE": "4"}), \
+                 patch.object(m, "RETRIES", 1), self.assertRaises(ExceptionGroup):
+                await self.run_transfer()
+            self.assertFalse(self.dest.exists())
+            self.log.clear()
+            with patch.dict(os.environ, {"MODEL_MULTIPART_STAGE": "pieces", "MODEL_STREAMS_PER_LARGE_FILE": ""}):
+                await self.run_transfer()
+            self.assertEqual([start for _, start, end in self.log if end], [1300])
+            self.assertEqual(self.dest.read_bytes(), self.raw)
+            self.assertFalse(list(self.stage.glob("*-8")))
+
+    async def test_throttled_eight_range_retry_keeps_committed_prefix(self):
+        self.actions = ["cut", *["ok"]*7, "throttled"]
+        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "pieces", return_value=4):
+            await self.run_transfer()
+        retries = [(path, start) for path, start, end in self.log if end and start == 1300]
+        self.assertEqual(retries, [("/b", 1300), ("/a", 1300)])
+        self.assertEqual(self.dest.read_bytes(), self.raw)
+
+    async def test_first_range_has_access_while_extra_budget_is_busy(self):
+        held = asyncio.Semaphore(0)
+        size = len(self.raw)
+        offsets = [0, 0]
+        first = self.root / "first"
+        second = self.root / "second"
+        waiting = asyncio.create_task(m.move_piece(
+            self.client, self.asset, second, size//2, size-1, 1, self.asset["urls"], offsets, extra_slots=held))
+        try:
+            await asyncio.wait_for(m.move_piece(
+                self.client, self.asset, first, 0, size//2-1, 0, self.asset["urls"], offsets, extra_slots=held), timeout=2)
+            self.assertFalse(waiting.done())
+        finally:
+            held.release()
+            await asyncio.wait_for(waiting, timeout=2)
+        self.assertEqual(first.read_bytes() + second.read_bytes(), self.raw)
+
+    def test_default_video_and_character_size_tiers_and_explicit_cap(self):
+        self.assertEqual([m.range_count(size, "diffusion_models/test", "") for size in
+                          (400_000_000, 400_000_001, 1_000_000_001, 8_000_000_001)], [1, 4, 6, 8])
+        self.assertEqual(m.range_count(253_815_318, "vae/wan", None), 6)
+        self.assertEqual(m.range_count(457_000_000, "loras/mila", None), 4)
+        self.assertEqual(m.range_count(13_491_923_224, "diffusion_models/raw", "3"), 3)
+        self.assertEqual(m.range_count(13_491_923_224, "diffusion_models/raw", "8"), 8)
+        with self.assertRaisesRegex(m.InstallIssue, "1 through 8"):
+            m.range_count(13_491_923_224, "diffusion_models/raw", "9")
 
     async def test_direct_stage_honors_existing_legacy_pieces(self):
         stage = self.stage/(self.asset["sha256"]+"-"+str(len(self.raw))+"-3")
         stage.mkdir()
         (stage/"piece-0").write_bytes(self.raw[:1300])
-        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "pieces", return_value=3):
+        with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "range_count", return_value=3):
             await self.run_transfer()
         self.assertCountEqual([start for _,start,end in self.log if end],
                               [1300,len(self.raw)//3,2*len(self.raw)//3])

@@ -4,8 +4,8 @@
 |---|---|
 | Workflow hash and structure | PASS. Exact input bytes match. 176 nodes, six subgraphs and 337 links. |
 | Pack sources | PASS (archive identities). Verified SHA-256 for 21 pinned public archives. Local AIO pack is copied from the supplied GitHub mirror. |
-| Fixed models | 28 entries have byte counts and hashes. Public HF sources were probed with a nonzero byte range. Gated FLUX and authorized Civitai downloads still require live credentials. |
-| Transfer regression tests | PASS. 27 tests including private HF character selection, disjoint multipart ranges, exact-byte retry, retry and restart behavior, and same-hash fallback. |
+| Fixed models | 28 entries have byte counts and hashes. Public HF sources were probed with a nonzero byte range. The BFL primary is gated. The pinned same-SHA-256 FLUX fallback passed anonymous range checks. Authorized Civitai downloads still depend on file access. |
+| Transfer regression tests | PASS. 35 tests including private HF character selection, disjoint multipart ranges, exact-byte retry, retry and restart behavior, and same-hash fallback. |
 | Release-gate tests | PASS. 9 tests covering current-run evidence, failed or stale reports, native gateway options, caught frontend diagnostics, and browser retry rules. |
 | LiteGraph repair guard | PASS. Applied patch to an independent copy of the original pinned chunk and verified patched SHA-256. Confirmed duplicate application rejects the modified source. |
 | Package static checks | PASS. Python compilation, four runtime copies, gzip export settings, Docker mount paths and GitHub Actions lint. |
@@ -31,3 +31,19 @@ Linux run 49740890492 passed dependency installation and launched ComfyUI and Ju
 The original error was reproduced in a fresh local ComfyUI process with LayerStyle forced to load before Impact Pack and the standalone SAM2 installation hidden from the fixture. GitHub Actions on Linux and GPU execution of the corrected package remain pending.
 
 With the repair applied, the same forced load order returned every required backend schema and passed original import and fresh-context reopen with equal compiled prompts. The source guard rejected a second application of the patch, and all ten release-gate tests passed. The empty Impact whitelist, first-run Prompt Manager and RvTools files, temporary startup 502s and the deliberate anonymous Jupyter 403 did not cause the failure.
+
+## RunPod FLUX Klein installation failure
+
+The supplied deployment log showed four RawGirl INT8 ranges writing into one staging file. It downloaded in 293.9 seconds and passed final SHA-256 and format verification in 9.2 seconds. The first and only failed asset was the required FLUX.2 Klein 9B checkpoint at node #1239. The official host returned HTTP 403 to its initial range probe. Mila installed successfully with the existing credentials. A token that can read the private character repo can still lack access to the BFL repo.
+
+The official source remains first when HF_TOKEN is set. The fallback is commit-pinned and returns the same 18,157,185,168 bytes and published SHA-256 `0975d6b77b5f510b99547d6724a208e36527df654e8f6134f59ece3f9f30da58`. Independent anonymous requests returned HTTP 206 with matching Content-Range totals at offsets 1, 4539296292, 9078592584 and 13617888876. The full digest and Safetensors validation still gate publication. The fallback gets no authorization header. The local fixture verified four concurrent and non-overlapping requests after a denied primary, official priority when accepted, and no published file if both sources fail.
+
+[Official repository](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B) · [Official metadata](https://huggingface.co/api/models/black-forest-labs/FLUX.2-klein-9B/revision/1498bcb8aaebb230bae82c34b02ecc4087beebac?blobs=true) · [Fallback metadata](https://huggingface.co/api/models/dci05049/flux2-klein-9b/revision/dd4916078fdb40f9deca0b402df1c7ea08e6cba4?blobs=true)
+
+The recorded RunPod result is for the earlier package. The complete revised deployment remains to be measured. Budget for the additional 18.16 GB that the failed run never transferred.
+
+## Doubled multipart download ranges
+
+The source revision doubles the previous default counts across this manifest. The tests prove concurrent disjoint byte coverage with four, six and eight requests, exact nonzero recovery through a throttled fallback, completion of an interrupted four-range direct stage after both the range count and stage setting change, and first-range access when the extra-range queue is blocked. The existing tests cover source denial, private character downloads, stalls, restart, corrupt content and final publication. The connector still enforces 64 connections by default. The staged layout remains keyed by the same locked file identity, size and count. A verified installed file short-circuits transfer as before.
+
+The revised Linux image and live cold-start timings remain unverified. Compare all verified weights and both usable portals on comparable RunPod hosts. The earlier run missed the entire FLUX.2 Klein transfer and cannot serve as the full deployment baseline.
