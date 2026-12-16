@@ -15,7 +15,10 @@ def check(directory, expected_run):
         error = result.get("exception") or "unknown exception"
         frame = (result.get("frames") or [{}])[-1]
         position = f'{frame.get("file","?")}:{frame.get("line","?")}'
-        raise ValueError(f"Browser preflight failed at {stage}. {error} ({position}). See the preflight artifact.")
+        names=result.get("missing_node_classes",[])
+        missing=(f" Missing node schemas: {json.dumps(names[:15], ensure_ascii=True)}."
+                 if isinstance(names,list) and names else "")
+        raise ValueError(f"Browser preflight failed at {stage}. {error} ({position}).{missing} See the preflight artifact.")
     if not re.fullmatch("[0-9a-f]{64}", result.get("inputs", "")):
         raise ValueError("Preflight input fingerprint is missing or invalid")
     if result.get("gates") != {f"V{i:02}":"PASS" for i in range(1,9)}:

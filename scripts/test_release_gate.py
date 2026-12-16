@@ -87,6 +87,17 @@ class ImportDiagnosticsTests(unittest.TestCase):
         self.assertNotIn("private-prompt", str(detail))
         self.assertNotIn("other.example", str(detail))
 
+    def test_missing_node_schemas_names_the_adapter_and_its_provider(self):
+        nodes=[
+            {"type":"AiorbustDetailer","kind":"backend"},
+            {"type":"SAMLoader","kind":"backend"},
+            {"type":"MarkdownNote","kind":"frontend"},
+        ]
+        info={"SAMLoader":{},"UltralyticsDetectorProvider":{}}
+        self.assertEqual(self.pf.missing_node_schemas(info,nodes),["AiorbustDetailer","FaceDetailer"])
+        self.assertEqual(self.pf.missing_node_schemas(
+            {**info,"AiorbustDetailer":{},"FaceDetailer":{}},nodes),[])
+
     def test_one_fresh_reopen_preserves_attempt_identity(self):
         failure = self.pf.BrowserDiagnosticsError([self.event])
         for label in ("BeyondReality","BeyondRealityReopened"):

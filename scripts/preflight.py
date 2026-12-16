@@ -455,6 +455,12 @@ def compare(original, current, label):
     gates["V06"]="PASS"
 
 
+def missing_node_schemas(info, nodes):
+    required={node["type"] for node in nodes if node["kind"]=="backend"}
+    required.update({"FaceDetailer","UltralyticsDetectorProvider"})
+    return sorted(required-info.keys())
+
+
 def run():
     global stage, comfy
     from playwright.sync_api import sync_playwright
@@ -495,7 +501,13 @@ def run():
         assert b"jupyter-config-data" in read("http://127.0.0.1:8888/lab",{"Authorization":"token "+jupyter})
         for path,_,_ in workflows:
             assert read(URL+"/api/userdata/workflows%2F"+path.name,auth)==path.read_bytes()
-        assert all(n["type"] in data for n in json.loads((SHARE/"nodes.json").read_text()) if n["kind"]=="backend")
+        stage="required node schemas"
+        absent=missing_node_schemas(data,json.loads((SHARE/"nodes.json").read_text()))
+        if absent:
+            evidence["missing_node_classes"]=absent
+            print("Missing node schemas: "+json.dumps(absent),flush=True)
+            raise AssertionError("Required node schemas are missing")
+        stage="model discovery and scheduler schemas"
         assert discovered(data,assets)
         assert "beta57" in data["KSampler"]["input"]["required"]["scheduler"][0], "Missing RES4LYF beta57 scheduler"
         sampler_options=data["KSamplerSelect"]["input"]["required"]["sampler_name"]

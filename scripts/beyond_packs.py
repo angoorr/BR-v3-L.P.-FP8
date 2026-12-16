@@ -17,6 +17,17 @@ SCOPED = {
 }
 
 
+def isolate_layerstyle_imports(directory):
+    # HumanPartsUltra imports package-relative helpers. Its private py/
+    # directory also has a sam2 package intended for relative imports.
+    module=directory/"py/imagefunc.py"
+    text=module.read_text(encoding="utf-8-sig")
+    statement="sys.path.append(os.path.dirname(os.path.abspath(__file__)))"
+    if text.splitlines().count(statement)!=1 or not (module.parent/"sam2/__init__.py").is_file():
+        raise RuntimeError("Review LayerStyle Advance private import path on source drift")
+    module.write_text(text.replace(statement+"\n","",1),encoding="utf-8")
+
+
 def configure(root, packs):
     dependencies = {
         "blend-modes==2.2.0", "opencv-contrib-python==4.13.0.92", "onnxruntime-gpu==1.27.0", "pymatting",
@@ -28,6 +39,8 @@ def configure(root, packs):
         name = pack["name"]
         directory = root / name
         if name in SCOPED:
+            if name=="ComfyUI_LayerStyle_Advance":
+                isolate_layerstyle_imports(directory)
             module, implementation, node_type, title = SCOPED[name]
             entry = directory / "__init__.py"
             provider = directory.joinpath(*module.split(".")).with_suffix(".py")
