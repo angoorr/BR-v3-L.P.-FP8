@@ -1,0 +1,9 @@
+{
+  "name": "local-mirror",
+  "repository": "angoorr/custom-nodes-BY",
+  "commit": "2225c0c9d6fd58882da4a1c39bae4419bfb95d7a",
+  "version": null,
+  "url": "https://codeload.github.com/angoorr/custom-nodes-BY/zip/2225c0c9d6fd58882da4a1c39bae4419bfb95d7a",
+  "sha256": "c3d0632943b700861326897431d67f84f44d6ec71c39ae2cd7695c672126b616",
+  "strip_root": true
+}

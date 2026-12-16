@@ -1,0 +1,99 @@
+
+"""BeyondReality graph invariants shared by static validation and CPU browser evidence."""
+from collections import defaultdict, deque
+from workflow_export import stages
+
+BUNDLE_SHA256 = "b6f9a241e34fe407a2b57f549bb5bed41b973f930ed3e61603083835b3385f72"
+
+
+def topology(workflow):
+    result = {}
+    for scope in stages(workflow):
+        graph_id = scope.get("id", "root") if scope is not workflow else "root"
+        assert graph_id not in result
+        nodes = {str(node["id"]):node for node in scope["nodes"]}
+        assert len(nodes) == len(scope["nodes"])
+        boundaries = {}
+        if scope is not workflow:
+            boundaries = {str(scope["inputNode"]["id"]): {"outputs":scope["inputs"]},
+                          str(scope["outputNode"]["id"]): {"inputs":scope["outputs"]}}
+        ports = {**nodes,**boundaries}
+        edges = {}
+        successors = defaultdict(list)
+        incoming = dict.fromkeys(ports,0)
+        for raw in scope["links"]:
+            x=raw if isinstance(raw,list) else [raw[k] for k in ("id","origin_id","origin_slot","target_id","target_slot","type")]
+            id,a,i,b,j,kind=x
+            a,b=str(a),str(b)
+            output,input_ = ports[a]["outputs"][i],ports[b]["inputs"][j]
+            assert id in (output.get("links") or output.get("linkIds") or []), (graph_id,id,"output")
+            assert id==input_.get("link") or id in (input_.get("linkIds") or []), (graph_id,id,"input")
+            assert id not in edges
+            # Use port names in addition to the link identity. The pinned serializer can compact
+            # unconnected widget sockets without changing the active named ports.
+            out_name=output["name"]
+            if nodes.get(a,{}).get("type")=="ModelAttentionBackend" and output["type"]=="MODEL" and out_name=="model":
+                out_name="MODEL"
+            if (nodes.get(a,{}).get("type")=="Any Multi-Switch [RvTools]" and output["type"]=="*"
+                and nodes.get(b,{}).get("type")=="ComfySwitchNode" and input_["name"]=="on_false"
+                and kind=="*"):
+                kind="IMAGE"
+            edges[id]=(a,out_name,b,input_["name"],kind)
+            successors[a].append(b)
+            incoming[b]+=1
+        queue=deque(a for a in incoming if not incoming[a])
+        seen=0
+        while queue:
+            seen+=1
+            for b in successors[queue.popleft()]:
+                incoming[b]-=1
+                if incoming[b]==0: queue.append(b)
+        assert seen == len(ports), graph_id
+        result[graph_id]=({id: (n["type"],n["mode"]) for id,n in nodes.items()},edges)
+    return result
+
+
+def check_presentation(source, actual):
+    observed = {str(n["id"]):n for n in actual}
+    assert len(observed) == len(source["nodes"]) == len(actual)
+    for node in source["nodes"]:
+        live = observed[str(node["id"])]
+        assert live["pos"] == node["pos"], (node["id"], "position")
+        assert live["size"][0] >= node["size"][0] - 0.01, (node["id"], "width")
+
+
+def check_prompt(source, compiled):
+    original={n["id"]:n for n in source["nodes"]}
+    for node, field in [(1236,"unet_name"),(1239,"unet_name"),(3,"clip_name"),(1240,"clip_name"),(2,"vae_name"),(1241,"vae_name")]:
+        got=compiled[str(node)]
+        assert got["class_type"]==original[node]["type"]
+        assert got["inputs"][field]==original[node]["widgets_values"][0], (node,field)
+    assert compiled["1236"]["inputs"]["weight_dtype"]=="default"
+    assert compiled["1253"]["inputs"]["texture_model"]=="auto (1xSkinContrast-High-SuperUltraCompact)"
+    assert compiled["1253"]["inputs"]["skin_detail_amount"]==0.0
+    for node in (17,1251):
+        fixed={x["lora"] for x in original[node]["widgets_values"] if isinstance(x,dict) and x.get("on")}
+        live={x["lora"] for x in compiled[str(node)]["inputs"].values() if isinstance(x,dict) and x.get("on") and "lora" in x}
+        assert live==fixed, (node,"LoRA stack")
+
+
+def representation_differences(source, actual):
+    try:
+        assert topology(source)==topology(actual), "Saved graph nodes, modes or named links changed"
+        actual_scopes={"root" if g is actual else g["id"]:g for g in stages(actual)}
+        for scope in stages(source):
+            target=actual_scopes["root" if scope is source else scope["id"]]
+            by_id={n["id"]:n for n in target["nodes"]}
+            for node in scope["nodes"]:
+                # Validate the immutable selections in both active and bypassed branches.
+                if node["type"] in {"UNETLoader","OTUNetLoaderW8A8","CLIPLoader","VAELoader",
+                    "Krea2ControlLoRALoader","AiorbustEyeBBoxDetectorProvider","SAMLoader","LoadImage"}:
+                    original=node.get("widgets_values",[])
+                    current=by_id[node["id"]].get("widgets_values",[])
+                    assert original and current and original[0]==current[0], (node["id"],"selection")
+                if node["type"]=="Power Lora Loader (rgthree)":
+                    selected=lambda n:[w for w in n.get("widgets_values",[]) if isinstance(w,dict) and "lora" in w]
+                    assert selected(node)==selected(by_id[node["id"]]),(node["id"],"LoRA settings")
+    except (AssertionError,KeyError,IndexError,TypeError,ValueError) as error:
+        return [{"path":"workflow.graph","change":"contract failure","detail":str(error)}]
+    return []

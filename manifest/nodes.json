@@ -1,0 +1,1410 @@
+[
+  {
+    "scope": "root",
+    "id": 151,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1029,
+    "type": "SAMLoader",
+    "mode": 0,
+    "pack": "ComfyUI-Impact-Pack",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1084,
+    "type": "VAEDecodeTiled",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 153,
+    "type": "Image Comparer (rgthree)",
+    "mode": 2,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1031,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1034,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1161,
+    "type": "GrowMaskWithBlur",
+    "mode": 0,
+    "pack": "ComfyUI-KJNodes",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1160,
+    "type": "MaskToSEGS",
+    "mode": 0,
+    "pack": "ComfyUI-Impact-Pack",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1044,
+    "type": "AiorbustEyeBBoxDetectorProvider",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1200,
+    "type": "CLIPLoader",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1203,
+    "type": "ModelSamplingAuraFlow",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1206,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 113,
+    "type": "Krea2ControlImageEncode",
+    "mode": 0,
+    "pack": "comfyui-krea2-controlnet",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 114,
+    "type": "Krea2ControlLoRALoader",
+    "mode": 0,
+    "pack": "comfyui-krea2-controlnet",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1199,
+    "type": "OTUNetLoaderW8A8",
+    "mode": 0,
+    "pack": "ComfyUI-INT8-Fast",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 110,
+    "type": "LoadImage",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 115,
+    "type": "Krea2ControlApply",
+    "mode": 0,
+    "pack": "comfyui-krea2-controlnet",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1197,
+    "type": "VAEDecode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1191,
+    "type": "KSampler",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1201,
+    "type": "VAELoader",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 112,
+    "type": "ImageResizeKJv2",
+    "mode": 0,
+    "pack": "ComfyUI-KJNodes",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 111,
+    "type": "AIO_Preprocessor",
+    "mode": 0,
+    "pack": "comfyui_controlnet_aux",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1221,
+    "type": "bb881ecd-b07c-4ae9-841e-9fe8955d62f5",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "subgraph"
+  },
+  {
+    "scope": "root",
+    "id": 1205,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1196,
+    "type": "83eabd7a-e7c4-4a15-bf06-fc8fe9be33f1",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "subgraph"
+  },
+  {
+    "scope": "root",
+    "id": 1204,
+    "type": "PathchSageAttentionKJ",
+    "mode": 0,
+    "pack": "ComfyUI-KJNodes",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1230,
+    "type": "ModelAttentionBackend",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1202,
+    "type": "Power Lora Loader (rgthree)",
+    "mode": 0,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1071,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 4,
+    "type": "ModelSamplingAuraFlow",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1240,
+    "type": "CLIPLoader",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1239,
+    "type": "UNETLoader",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1167,
+    "type": "PreviewImage",
+    "mode": 2,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1254,
+    "type": "Image Comparer (rgthree)",
+    "mode": 2,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1249,
+    "type": "EmptyLatentImage",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1247,
+    "type": "GetImageSize",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 152,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1180,
+    "type": "AiorbustDetailer",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1250,
+    "type": "VAEDecode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1157,
+    "type": "LayerMask: HumanPartsUltra",
+    "mode": 0,
+    "pack": "ComfyUI_LayerStyle_Advance",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1030,
+    "type": "Image Comparer (rgthree)",
+    "mode": 2,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1179,
+    "type": "AiorbustDetailer",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1229,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1037,
+    "type": "Fast Groups Bypasser (rgthree)",
+    "mode": 0,
+    "pack": "rgthree-comfy",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1281,
+    "type": "EmptyLatentImage",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 46,
+    "type": "Image Comparer (rgthree)",
+    "mode": 2,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1086,
+    "type": "Any Multi-Switch [RvTools]",
+    "mode": 0,
+    "pack": "ComfyUI-RvTools",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1267,
+    "type": "523ec798-6dd9-441e-95dd-e50df57a49cd",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "subgraph"
+  },
+  {
+    "scope": "root",
+    "id": 22,
+    "type": "SaveImageNoMetadataNode",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1253,
+    "type": "SkinDetailer",
+    "mode": 0,
+    "pack": "comfyui-skin-detailer",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1269,
+    "type": "RealismInjector",
+    "mode": 0,
+    "pack": "comfyui-realism-injector",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1266,
+    "type": "TextEncodeEditAdvanced",
+    "mode": 0,
+    "pack": "TextEncodeEditAdvanced",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1039,
+    "type": "Aiorbust_Camera_Look",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1238,
+    "type": "FameGridColorFinish",
+    "mode": 0,
+    "pack": "ComfyUI-FameGridColorFinish",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1190,
+    "type": "OTUNetLoaderW8A8",
+    "mode": 0,
+    "pack": "ComfyUI-INT8-Fast",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1236,
+    "type": "UNETLoader",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 3,
+    "type": "CLIPLoader",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 2,
+    "type": "VAELoader",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 14,
+    "type": "VAEDecode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1283,
+    "type": "PreviewImageWithoutMetadata",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 18,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1059,
+    "type": "e9215e72-9549-4dfb-9e90-c510d2e94e14",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "subgraph"
+  },
+  {
+    "scope": "root",
+    "id": 17,
+    "type": "Power Lora Loader (rgthree)",
+    "mode": 0,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1251,
+    "type": "Power Lora Loader (rgthree)",
+    "mode": 0,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1175,
+    "type": "AiorbustImageBatchLoader",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1280,
+    "type": "AiorbustResolutionMP",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1255,
+    "type": "ShowText|pysssss",
+    "mode": 0,
+    "pack": "ComfyUI-Custom-Scripts",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1232,
+    "type": "CRT Post-Process Suite",
+    "mode": 0,
+    "pack": "CRT-Nodes",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1235,
+    "type": "MoreJPEG",
+    "mode": 0,
+    "pack": "comfyui-realisim-enhancor",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1038,
+    "type": "Aiorbust_Renoise",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1189,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1222,
+    "type": "f040d778-ee5e-49fc-89ec-a4bba370c58a",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "subgraph"
+  },
+  {
+    "scope": "root",
+    "id": 1257,
+    "type": "Image Comparer (rgthree)",
+    "mode": 2,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1241,
+    "type": "VAELoader",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1286,
+    "type": "Any Multi-Switch [RvTools]",
+    "mode": 0,
+    "pack": "ComfyUI-RvTools",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1287,
+    "type": "PrimitiveStringMultiline",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1288,
+    "type": "PrimitiveStringMultiline",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1289,
+    "type": "PrimitiveStringMultiline",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1290,
+    "type": "PrimitiveStringMultiline",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1291,
+    "type": "LoadImage",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1292,
+    "type": "PromptGenOptions",
+    "mode": 0,
+    "pack": "ComfyUI-Prompt-Manager",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1293,
+    "type": "775334a0-5887-4625-abe1-484632af3d25",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "subgraph"
+  },
+  {
+    "scope": "root",
+    "id": 1294,
+    "type": "PreviewAny",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1295,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1296,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1297,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1298,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1299,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1300,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1301,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1302,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1303,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1304,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1305,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1306,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1307,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1308,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1309,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1310,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1311,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1312,
+    "type": "PrimitiveStringMultiline",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1313,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1314,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1315,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1316,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1317,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1318,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1319,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1320,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1321,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1322,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1323,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1324,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1325,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1326,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1327,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1328,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1329,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1330,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1331,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1332,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1333,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1334,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1335,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1336,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1337,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1338,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1339,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1340,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1341,
+    "type": "Fast Groups Muter (rgthree)",
+    "mode": 0,
+    "pack": "rgthree-comfy",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1342,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1055,
+    "type": "CFGGuider",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1056,
+    "type": "SamplerCustomAdvanced",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1057,
+    "type": "RandomNoise",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1054,
+    "type": "BasicScheduler",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1184,
+    "type": "AiorbustSpeedHDSampler",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "Resolution & Aspect Ratio",
+    "id": 1192,
+    "type": "Int",
+    "mode": 0,
+    "pack": "ComfyLiterals",
+    "kind": "backend"
+  },
+  {
+    "scope": "Resolution & Aspect Ratio",
+    "id": 1193,
+    "type": "DF_Latent_Scale_to_side",
+    "mode": 0,
+    "pack": "Derfuu_ComfyUI_ModdedNodes",
+    "kind": "backend"
+  },
+  {
+    "scope": "Resolution & Aspect Ratio",
+    "id": 1194,
+    "type": "ResolutionSelector",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Resolution & Aspect Ratio",
+    "id": 1195,
+    "type": "EmptyLatentImage",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Face / Skin detailer",
+    "id": 1207,
+    "type": "LayerMask: HumanPartsUltra",
+    "mode": 0,
+    "pack": "ComfyUI_LayerStyle_Advance",
+    "kind": "backend"
+  },
+  {
+    "scope": "Face / Skin detailer",
+    "id": 1209,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Face / Skin detailer",
+    "id": 1208,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Face / Skin detailer",
+    "id": 1211,
+    "type": "GrowMaskWithBlur",
+    "mode": 0,
+    "pack": "ComfyUI-KJNodes",
+    "kind": "backend"
+  },
+  {
+    "scope": "Face / Skin detailer",
+    "id": 1213,
+    "type": "MaskToSEGS",
+    "mode": 0,
+    "pack": "ComfyUI-Impact-Pack",
+    "kind": "backend"
+  },
+  {
+    "scope": "Face / Skin detailer",
+    "id": 1214,
+    "type": "PreviewImage",
+    "mode": 2,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Face / Skin detailer",
+    "id": 1210,
+    "type": "AiorbustDetailer",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "Eye Detailer",
+    "id": 1215,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Eye Detailer",
+    "id": 1216,
+    "type": "SAMLoader",
+    "mode": 0,
+    "pack": "ComfyUI-Impact-Pack",
+    "kind": "backend"
+  },
+  {
+    "scope": "Eye Detailer",
+    "id": 1217,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Eye Detailer",
+    "id": 1220,
+    "type": "AiorbustEyeBBoxDetectorProvider",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "Eye Detailer",
+    "id": 1218,
+    "type": "AiorbustDetailer",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
+  },
+  {
+    "scope": "Sampler",
+    "id": 1263,
+    "type": "GetImageSize",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Sampler",
+    "id": 1259,
+    "type": "KSamplerSelect",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Sampler",
+    "id": 1260,
+    "type": "Flux2Scheduler",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Sampler",
+    "id": 1258,
+    "type": "SamplerCustomAdvanced",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Sampler",
+    "id": 1265,
+    "type": "BasicGuider",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Sampler",
+    "id": 1264,
+    "type": "RandomNoise",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 300,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 301,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 302,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 303,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 304,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 305,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 306,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 307,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 308,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 309,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 310,
+    "type": "PromptGenerator",
+    "mode": 0,
+    "pack": "ComfyUI-Prompt-Manager",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 311,
+    "type": "PromptGenerator",
+    "mode": 0,
+    "pack": "ComfyUI-Prompt-Manager",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 312,
+    "type": "PromptGenerator",
+    "mode": 0,
+    "pack": "ComfyUI-Prompt-Manager",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 313,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 314,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 315,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 316,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Photography Prompt Director · existing Qwen + lazy modes",
+    "id": 317,
+    "type": "StringConcatenate",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  }
+]

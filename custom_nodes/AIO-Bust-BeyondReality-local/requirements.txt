@@ -1,0 +1,4 @@
+# Install only in the existing CUDA-enabled ComfyUI environment.
+# torch, numpy, Pillow and aiohttp are provided by core.
+kornia
+# Optional video input: av, imageio, one OpenCV distribution (see README).
