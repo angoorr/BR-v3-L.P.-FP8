@@ -41,4 +41,16 @@ assert len(read("manifest/llama-release.json"))==2
 assert (ROOT/"input/rawlusti_inspiration_placeholder.png").read_bytes().startswith(b"\x89PNG")
 assert "workflows/Original.json -text" in (ROOT/".gitattributes").read_text()
 assert not any(p.name=="Prompt_Review_Only.json" for p in ROOT.rglob("*.json"))
+# Establish the Hugging Face versions before the core install can resolve them.
+dockerfile=(ROOT/"Dockerfile").read_text(encoding="utf-8")
+core_install, pack_install = [
+    line for line in dockerfile.splitlines() if "pip install --no-compile" in line and "-r requirements.txt" in line
+]
+constraint_line=next(line for line in dockerfile.splitlines() if ">/tmp/cuda-constraints" in line)
+for requirement in ("transformers==4.57.6", "huggingface-hub==0.36.2", "tokenizers==0.22.2"):
+    assert requirement in constraint_line.split(chr(92)+"n"), f"Missing early constraint: {requirement}"
+for install in (core_install,pack_install):
+    assert "-c /tmp/cuda-constraints " in install, "Core and pack installs must use the same constraints"
+    assert dockerfile.index(constraint_line)<dockerfile.index(install)
+
 print("Verified exact workflow, 176 nodes, 337 links, required asset IDs, Civitai priority and package structure.")

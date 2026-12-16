@@ -31,7 +31,7 @@ RUN --mount=type=bind,from=wheels,source=/runtime.SHA256,target=/tmp/runtime.SHA
 WORKDIR /opt/ComfyUI
 RUN git init -q && git fetch --depth=1 https://github.com/Comfy-Org/ComfyUI.git 914894e84ba3cf23011d29307f9b5b9c28f9768b \
     && git checkout --detach FETCH_HEAD && rm -rf .git \
-    && printf 'torch==2.9.1\ntorchvision==0.24.1\ntorchaudio==2.9.1\nopencv-python-headless<0\nopencv-python<0\nopencv-contrib-python-headless<0\nonnxruntime<0\n' >/tmp/cuda-constraints \
+    && printf 'torch==2.9.1\ntorchvision==0.24.1\ntorchaudio==2.9.1\ntransformers==4.57.6\nhuggingface-hub==0.36.2\ntokenizers==0.22.2\nopencv-python-headless<0\nopencv-python<0\nopencv-contrib-python-headless<0\nonnxruntime<0\n' >/tmp/cuda-constraints \
     && pip install --no-compile -c /tmp/cuda-constraints -r requirements.txt && pip check \
     && python -c 'import torch, torchvision, spandrel, transformers, PIL, safetensors; assert torch.version.cuda == "13.0"'
 COPY custom_nodes/ /opt/ComfyUI/custom_nodes/
