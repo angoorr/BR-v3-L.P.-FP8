@@ -53,4 +53,17 @@ for install in (core_install,pack_install):
     assert "-c /tmp/cuda-constraints " in install, "Core and pack installs must use the same constraints"
     assert dockerfile.index(constraint_line)<dockerfile.index(install)
 
+assembly, runtime = dockerfile.split("FROM system AS runtime", 1)
+assert assembly.count("python /tmp/patch_frontend.py") == 1
+assert assembly.index("-r /tmp/pack-requirements.txt") < assembly.index("python /tmp/patch_frontend.py")
+assert assembly.index("python /tmp/patch_frontend.py") < assembly.index("> /runtime.SHA256")
+assert runtime.count("COPY --from=assembled") == 5
+assert all(f"COPY --from=assembled /runtime-parts/{index}/ /opt/venv/" in runtime for index in range(3))
+assert "COPY --from=assembled /opt/venv/ /opt/venv/" in runtime
+assert "COPY --from=assembled /opt/ComfyUI/ /opt/ComfyUI/" in runtime
+assert all(item in runtime for item in ("sha256sum --quiet", "pip check", "python /tmp/check_pack_runtime.py"))
+assert "-r /tmp/pack-requirements.txt" not in runtime
+assert "FROM runtime AS production" in runtime
+assert "COPY --from=checked /release/" in runtime
+
 print("Verified exact workflow, 176 nodes, 337 links, required asset IDs, Civitai priority and package structure.")

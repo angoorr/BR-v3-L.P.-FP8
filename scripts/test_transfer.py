@@ -295,6 +295,8 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
                 await self.run_transfer()
             self.assertEqual([start for _,start,end in self.log if end], [1300])
             self.assertIn("hashing staged file", out.getvalue())
+            self.assertIn("first payload on 1/3 ranges", out.getvalue())
+            self.assertIn("max admitted-to-first-byte", out.getvalue())
             self.assertNotIn("assembling and hashing", out.getvalue())
         self.assertEqual(self.dest.read_bytes(), self.raw)
         self.assertFalse(list(self.stage.rglob("assembled")))

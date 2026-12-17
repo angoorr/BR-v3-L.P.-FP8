@@ -15,40 +15,45 @@ FROM system AS llama
 RUN --mount=type=bind,source=scripts/install_llama.py,target=/tmp/install_llama.py \
     --mount=type=bind,source=manifest/llama-release.json,target=/tmp/llama-release.json \
     python3 /tmp/install_llama.py
-FROM system AS wheels
-RUN --mount=type=bind,source=scripts/split_runtime.py,target=/tmp/split_runtime.py \
-    python3 -m venv /opt/venv && pip install --no-compile --index-url https://download.pytorch.org/whl/cu130 'torch==2.9.1' 'torchvision==0.24.1' 'torchaudio==2.9.1' \
-    && cd /opt/venv && find . -type f -print0 | sort -z | xargs -0 sha256sum > /runtime.SHA256 \
-    && find . -printf '%P|%y|%m|%l\n' | sort > /runtime.layout && /usr/bin/python3 /tmp/split_runtime.py
-FROM system AS runtime
-COPY --from=wheels /opt/venv/ /opt/venv/
-COPY --from=wheels /runtime-parts/0/ /opt/venv/
-COPY --from=wheels /runtime-parts/1/ /opt/venv/
-COPY --from=wheels /runtime-parts/2/ /opt/venv/
-RUN --mount=type=bind,from=wheels,source=/runtime.SHA256,target=/tmp/runtime.SHA256 \
-    --mount=type=bind,from=wheels,source=/runtime.layout,target=/tmp/runtime.layout \
-    cd /opt/venv && find . -printf '%P|%y|%m|%l\n' | sort | diff - /tmp/runtime.layout && sha256sum --quiet -c /tmp/runtime.SHA256
+FROM system AS assembled
 WORKDIR /opt/ComfyUI
 RUN git init -q && git fetch --depth=1 https://github.com/Comfy-Org/ComfyUI.git 914894e84ba3cf23011d29307f9b5b9c28f9768b \
-    && git checkout --detach FETCH_HEAD && rm -rf .git \
-    && printf 'torch==2.9.1\ntorchvision==0.24.1\ntorchaudio==2.9.1\ntransformers==4.57.6\nhuggingface-hub==0.36.2\ntokenizers==0.22.2\nopencv-python-headless<0\nopencv-python<0\nopencv-contrib-python-headless<0\nonnxruntime<0\n' >/tmp/cuda-constraints \
-    && pip install --no-compile -c /tmp/cuda-constraints -r requirements.txt && pip check \
-    && python -c 'import torch, torchvision, spandrel, transformers, PIL, safetensors; assert torch.version.cuda == "13.0"'
+    && git checkout --detach FETCH_HEAD && rm -rf .git
 COPY custom_nodes/ /opt/ComfyUI/custom_nodes/
-RUN --mount=type=bind,source=scripts/beyond_packs.py,target=/tmp/beyond_packs.py \
+RUN --mount=type=bind,source=scripts/split_runtime.py,target=/tmp/split_runtime.py \
+    --mount=type=bind,source=scripts/patch_frontend.py,target=/tmp/patch_frontend.py \
+    --mount=type=bind,source=scripts/beyond_packs.py,target=/tmp/beyond_packs.py \
     --mount=type=bind,source=scripts/pack_archives.py,target=/tmp/pack_archives.py \
     --mount=type=bind,source=scripts/cv_provider.py,target=/tmp/cv_provider.py \
     --mount=type=bind,source=manifest/packs.json,target=/tmp/packs.json \
     --mount=type=bind,source=scripts/check_pack_runtime.py,target=/tmp/check_pack_runtime.py \
-    python /tmp/beyond_packs.py \
+    python3 -m venv /opt/venv && pip install --no-compile --index-url https://download.pytorch.org/whl/cu130 'torch==2.9.1' 'torchvision==0.24.1' 'torchaudio==2.9.1' \
+    && printf 'torch==2.9.1\ntorchvision==0.24.1\ntorchaudio==2.9.1\ntransformers==4.57.6\nhuggingface-hub==0.36.2\ntokenizers==0.22.2\nopencv-python-headless<0\nopencv-python<0\nopencv-contrib-python-headless<0\nonnxruntime<0\n' >/tmp/cuda-constraints \
+    && pip install --no-compile -c /tmp/cuda-constraints -r requirements.txt && pip check \
+    && python -c 'import torch, torchvision, spandrel, transformers, PIL, safetensors; assert torch.version.cuda == "13.0"' \
+    && python /tmp/beyond_packs.py \
     && pip install --no-compile wheel \
     && pip download --no-deps --only-binary=:all: -d /tmp/source-wheels ultralytics==8.3.162 albumentationsx==2.0.9 albucore==0.0.33 \
     && python /tmp/cv_provider.py \
     && pip install --no-compile -c /tmp/cuda-constraints -r requirements.txt -r /tmp/pack-requirements.txt /tmp/compatible-wheels/*.whl \
     && pip check \
     && python /tmp/check_pack_runtime.py \
-    && rm -rf /tmp/source-wheels /tmp/compatible-wheels
-RUN --mount=type=bind,source=scripts/patch_frontend.py,target=/tmp/patch_frontend.py python /tmp/patch_frontend.py
+    && rm -rf /tmp/source-wheels /tmp/compatible-wheels \
+    && python /tmp/patch_frontend.py \
+    && cd /opt/venv && find . -type f -print0 | sort -z | xargs -0 sha256sum > /runtime.SHA256 \
+    && find . -printf '%P|%y|%m|%l\n' | sort > /runtime.layout && /usr/bin/python3 /tmp/split_runtime.py
+FROM system AS runtime
+COPY --from=assembled /opt/venv/ /opt/venv/
+COPY --from=assembled /runtime-parts/0/ /opt/venv/
+COPY --from=assembled /runtime-parts/1/ /opt/venv/
+COPY --from=assembled /runtime-parts/2/ /opt/venv/
+RUN --mount=type=bind,source=scripts/check_pack_runtime.py,target=/tmp/check_pack_runtime.py \
+    --mount=type=bind,from=assembled,source=/runtime.SHA256,target=/tmp/runtime.SHA256 \
+    --mount=type=bind,from=assembled,source=/runtime.layout,target=/tmp/runtime.layout \
+    cd /opt/venv && find . -printf '%P|%y|%m|%l\n' | sort | diff - /tmp/runtime.layout && sha256sum --quiet -c /tmp/runtime.SHA256 \
+    && pip check && python /tmp/check_pack_runtime.py
+COPY --from=assembled /opt/ComfyUI/ /opt/ComfyUI/
+WORKDIR /opt/ComfyUI
 RUN python3 -m venv /opt/jupyter && /opt/jupyter/bin/pip install --no-compile jupyterlab==4.6.5 jupyter-server==2.21.1 && /opt/jupyter/bin/pip check
 COPY --from=llama /opt/llama /opt/llama
 ENV PATH=/opt/llama/bin:$PATH AUX_ANNOTATOR_CKPTS_PATH=/opt/ComfyUI/models/depth

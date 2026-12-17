@@ -172,7 +172,7 @@ def sync_piece(target):
         os.fsync(written.fileno())
 
 
-async def move_piece(client, a, target, start, end, index, sources, offsets, checkpoint=None, extra_slots=None):
+async def move_piece(client, a, target, start, end, index, sources, offsets, checkpoint=None, extra_slots=None, first_payload=None):
     if checkpoint is None:
         received = target.stat().st_size if target.exists() else 0
     else:
@@ -186,8 +186,14 @@ async def move_piece(client, a, target, start, end, index, sources, offsets, che
         cursor=start+received
         try:
             slot = extra_slots if index and extra_slots is not None else contextlib.nullcontext()
-            async with slot, response(client, source, cursor, end, a.get("_etags", {}).get(source),
-                                anonymous=source in a.get("anonymous_urls", ())) as r:
+            queued_at = time.monotonic()
+
+            async with contextlib.AsyncExitStack() as transfer:
+                await transfer.enter_async_context(slot)
+                admitted_at = time.monotonic()
+                r = await transfer.enter_async_context(response(
+                    client, source, cursor, end, a.get("_etags", {}).get(source),
+                    anonymous=source in a.get("anonymous_urls", ())))
                 tag=a.get("_etags",{}).get(source)
                 if tag and r.headers.get("ETag")!=tag:raise OSError("source validator changed")
                 expected=f"bytes {cursor}-{end}/{a['bytes']}"
@@ -205,6 +211,8 @@ async def move_piece(client, a, target, start, end, index, sources, offsets, che
                                 if done:
                                     block=read.result()
                                     if not block:raise OSError('early EOF')
+                                    if first_payload is not None and first_payload[index] is None:
+                                        first_payload[index] = (admitted_at - queued_at, time.monotonic() - admitted_at)
                                     if checkpoint:
                                         direct_stage.write_at(out, start+received, block)
                                         n = len(block)
@@ -323,7 +331,7 @@ async def locked(client,a,dest,lockdir,extra_slots=None):
             if a.get("gated") and primary_token == "HF_TOKEN":
                 raise InstallIssue(
                     "No compatible source for the gated Hugging Face file. "
-                    "Accept the model terms on the publisher’s repository and grant that account’s "
+                    "Accept the model terms on the publisherâ€™s repository and grant that accountâ€™s "
                     "RunPod HF_TOKEN read access to the repository, or restore a verified same-hash fallback"
                 )
             raise RuntimeError("No compatible range source for " + dest.name + ". Supply a direct same-hash mirror")
@@ -359,13 +367,20 @@ async def locked(client,a,dest,lockdir,extra_slots=None):
             log(f"{dest.name}: writing disjoint ranges into one staging file")
         else:
             cursors = [None]*count
+        first_payload = [None] * count if size >= DIRECT_STAGE_MIN else None
         jobs = [move_piece(client, a, partial if use_direct else part, size*i//count,
-                           size*(i+1)//count-1, i, sources, offsets, cursors[i], extra_slots)
+                           size*(i+1)//count-1, i, sources, offsets, cursors[i], extra_slots, first_payload)
                 for i, part in enumerate(parts)]
         statuses=await asyncio.gather(*jobs,return_exceptions=True)
         errors=[s for s in statuses if isinstance(s,Exception)]
         if errors:raise ExceptionGroup("Incomplete pieces",errors)
         network_elapsed = time.monotonic() - tic
+        if first_payload:
+            seen = [sample for sample in first_payload if sample is not None]
+            if seen:
+                queue, request = map(max, zip(*seen))
+                log(f"{dest.name}: first payload on {len(seen)}/{count} ranges, "
+                    f"max slot wait {queue:.2f}s, max admitted-to-first-byte {request:.2f}s")
         if use_direct:
             for i, cursor in enumerate(cursors):
                 length = size*(i+1)//count - size*i//count
