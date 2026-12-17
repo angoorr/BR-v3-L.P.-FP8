@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from evidence import identity
-from start_services import COMFY_USERNAME, EDITOR_PATH, ROOT, SHARE, discovered
+from start_services import COMFY_USERNAME, EDITOR_PATH, ROOT, SHARE, model_discovery_issue
 
 READY = """() => window.app?.rootGraph === window.graph && !!window.graph
  && app.extensionManager?.workflow?.tabsRestored === true
@@ -552,7 +552,10 @@ def run():
             print("Missing node schemas: "+json.dumps(absent),flush=True)
             raise AssertionError("Required node schemas are missing")
         stage="model discovery and scheduler schemas"
-        assert discovered(data,assets)
+        issue = model_discovery_issue(data, assets)
+        if issue:
+            evidence["model_discovery_issue"] = issue
+            raise AssertionError("Model discovery failed")
         assert "beta57" in data["KSampler"]["input"]["required"]["scheduler"][0], "Missing RES4LYF beta57 scheduler"
         assert "beta57" in data["AiorbustDetailer"]["input"]["required"]["scheduler"][0], "Impact Pack cannot see beta57"
         sampler_options=data["KSamplerSelect"]["input"]["required"]["sampler_name"]

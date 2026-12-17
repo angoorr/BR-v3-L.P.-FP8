@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from check_ci_result import check
-from start_services import comfy_headers, public_comfy_enabled, render_gateway
+from start_services import comfy_headers, discovered, model_discovery_issue, public_comfy_enabled, render_gateway
 
 class GatewayConfigurationTests(unittest.TestCase):
     def test_access_mode_is_explicit_and_default_is_protected(self):
@@ -19,6 +19,35 @@ class GatewayConfigurationTests(unittest.TestCase):
         self.assertNotIn("basic_auth",render_gateway(None))
         self.assertIn("reverse_proxy 127.0.0.1:8189",render_gateway(None))
         self.assertEqual(comfy_headers(None),{})
+
+
+class ModelDiscoveryTests(unittest.TestCase):
+    def test_prompt_manager_optional_combo_requires_exact_local_pair(self):
+        qwen = {"id": "gguf", "destination": "gguf/Qwen3.6-27B-Q4_K_M.gguf"}
+        projector = {"id": "mmproj", "destination": "gguf/mmproj-Qwen3.6-27B-BF16.gguf"}
+        options = [["Qwen3.6-27B-Q4_K_M.gguf"], {}]
+        info = {"PromptGenOptions": {"input": {"optional": {"model": options}}}}
+        with tempfile.TemporaryDirectory() as directory, patch("start_services.ROOT", Path(directory)):
+            models = Path(directory) / "models"
+            (models / "gguf").mkdir(parents=True)
+            self.assertEqual(model_discovery_issue(info, [qwen, projector])["asset"], qwen["destination"])
+            (models / qwen["destination"]).touch()
+            self.assertEqual(model_discovery_issue(info, [qwen, projector])["asset"], projector["destination"])
+            (models / projector["destination"]).touch()
+            self.assertTrue(discovered(info, [qwen, projector]))
+            options[0] = ["Other-Qwen.gguf"]
+            self.assertEqual(model_discovery_issue(info, [qwen])["reason"], "exact filename missing from choices")
+            self.assertEqual(model_discovery_issue({}, [qwen]), {
+                "asset": qwen["destination"], "node": "PromptGenOptions", "input": "model",
+                "reason": "input schema missing",
+            })
+
+    def test_required_combo_supports_current_and_legacy_schemas(self):
+        asset = {"destination": "vae/exact.safetensors"}
+        for options in ([["exact.safetensors"], {}], ["COMBO", {"options": ["exact.safetensors"]}]):
+            with self.subTest(options=options):
+                info = {"VAELoader": {"input": {"required": {"vae_name": options}}}}
+                self.assertTrue(discovered(info, [asset]))
 
 
 class ReleaseGateTests(unittest.TestCase):

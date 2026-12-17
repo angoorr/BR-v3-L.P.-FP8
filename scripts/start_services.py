@@ -95,7 +95,7 @@ def jupyter_command():
             "--ServerApp.extra_services=jupyter_entry", f"--ServerApp.root_dir={ROOT}"]
 
 
-def discovered(info, assets):
+def model_discovery_issue(info, assets):
     loaders = {
         "diffusion_models": ("UNETLoader", "unet_name"),
         "text_encoders": ("CLIPLoader", "clip_name"),
@@ -107,21 +107,41 @@ def discovered(info, assets):
         "loras": ("LoraLoaderModelOnly", "lora_name"),
     }
     for row in assets:
-        folder, name = row["destination"].split("/", 1)
+        destination = row["destination"]
+        folder, name = destination.split("/", 1)
         loader = loaders.get(folder)
         if row.get("id") == "gguf":
             loader = ("PromptGenOptions", "model")
+        if loader is None or folder == "gguf":
+            if not (ROOT/"models"/destination).is_file():
+                return {"asset": destination, "reason": "local file missing"}
         if loader is None:
-            # These assets use node-owned paths instead of ComfyUI combo lists.
-            if not (ROOT/"models"/row["destination"]).is_file():
-                return False
             continue
         cls, field = loader
-        options = info[cls]["input"]["required"][field]
-        selections = options[0] if isinstance(options[0], list) else options[1]["options"]
-        if name not in {choice.replace(chr(92), "/") for choice in selections}:
-            return False
-    return True
+        schema = info.get(cls)
+        inputs = schema.get("input") if isinstance(schema, dict) else None
+        # ComfyUI exposes dropdowns in either visible input group.
+        options = None
+        if isinstance(inputs, dict):
+            for group in ("required", "optional"):
+                fields = inputs.get(group)
+                if isinstance(fields, dict) and field in fields:
+                    options = fields[field]
+                    break
+        detail = {"asset": destination, "node": cls, "input": field}
+        if not isinstance(options, list) or not options:
+            return {**detail, "reason": "input schema missing"}
+        selections = options[0] if isinstance(options[0], list) else (
+            options[1].get("options") if len(options) > 1 and isinstance(options[1], dict) else None)
+        if not isinstance(selections, list):
+            return {**detail, "reason": "input schema has no selectable options"}
+        if not any(isinstance(choice, str) and choice.replace(chr(92), "/") == name for choice in selections):
+            return {**detail, "reason": "exact filename missing from choices"}
+    return None
+
+
+def discovered(info, assets):
+    return model_discovery_issue(info, assets) is None
 
 
 def serve(cpu=False, fixtures=False):

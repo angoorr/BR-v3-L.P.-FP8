@@ -81,3 +81,11 @@ The browser preflight parks the nine optional weight files away from their origi
 The validation fixture also exposed an existing ControlNet eye detailer issue. The pinned Impact Pack enumerates the scheduler-handler registry while the pinned RES4LYF adds `beta57` to the old name lists. The build registers RES4LYF's original sigma calculation in the handler registry and validates the actual `AiorbustDetailer` schema. [Pinned RES4LYF code](https://github.com/ClownsharkBatwing/RES4LYF/blob/119679d8d8d26e6db52757e705488abb6399d7d4/res4lyf.py)
 
 The Linux Docker build, CUDA inference and actual fresh Pod timing remain external checks.
+
+## Qwen model discovery
+
+GitHub Actions run 50052891406 reached the model-discovery stage and stopped at `info[cls]["input"]["required"][field]`. The pinned Prompt Manager declares `PromptGenOptions.model` in the `optional` group, and the pinned ComfyUI server serves that group under `/object_info`. V01 passed the source workflow check. V02–V08 were never reached. The evidence export/upload succeeded and the release step correctly refused the failed result. [Failed Actions run](https://github.com/angoorr/BR-v3-Local-Prompting/actions/runs/50052891406) · [Pinned Prompt Manager schema](https://github.com/FranckyB/ComfyUI-Prompt-Manager/blob/68ab6683730faec2b1a8c66819e7a9fdb64baed1/nodes/prompt_generator_options.py#L81-L88) · [Pinned ComfyUI response](https://github.com/Comfy-Org/ComfyUI/blob/914894e84ba3cf23011d29307f9b5b9c28f9768b/server.py#L845-L852)
+
+The discovery check reads both visible input groups and confirms the exact local Qwen filename is selectable. The Qwen file and projector must also exist at their manifest paths. If discovery fails, the evidence includes the manifest asset, the node and input when applicable, and a bounded reason. The release gate still blocks an incomplete result.
+
+Local verification reproduced `KeyError('required')` against the live pinned CPU backend's response. The corrected discovery check passed for all 28 fixed filename fixtures. Chromium import and backend validation then passed for all four outputs on both the manual and auto-prompt routes with deferred assets hidden. The 59-test suite passed. The corrected Linux Actions run remains unverified.
