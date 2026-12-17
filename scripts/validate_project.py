@@ -9,9 +9,15 @@ ROOT=Path(__file__).resolve().parents[1]
 def read(relative):
     return json.loads((ROOT/relative).read_bytes())
 
-raw=(ROOT/"workflows"/WORKFLOW_NAME).read_bytes()
+workflow_path=ROOT/"workflows"/WORKFLOW_NAME
+raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-assert hashlib.sha256(raw).hexdigest()==audit["sha256"]=="fb0d979de762dcf30096dbceb1914eb2ff1a2962f6b1bedbdba0ec05b64eb4c4"
+expected_sha256="fb0d979de762dcf30096dbceb1914eb2ff1a2962f6b1bedbdba0ec05b64eb4c4"
+actual_sha256=hashlib.sha256(raw).hexdigest()
+if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
+    raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
+                     f"Expected {expected_sha256}, found {actual_sha256} in the file "
+                     f"and {audit['sha256']} in the manifest. Commit both from the same ZIP.")
 graph=json.loads(raw)
 scopes=list(stages(graph))
 assert len(scopes)==6
@@ -53,7 +59,6 @@ assert {n["pack"] for n in nodes}<={p["name"] for p in packs}|{"ComfyUI","AIO-Bu
 assert all(len(bytes.fromhex(p["sha256"]))==32 for p in packs)
 assert len(read("manifest/llama-release.json"))==2
 assert (ROOT/"input/rawlusti_inspiration_placeholder.png").read_bytes().startswith(b"\x89PNG")
-assert f"workflows/{WORKFLOW_NAME} -text" in (ROOT/".gitattributes").read_text()
 assert not any(p.name=="Prompt_Review_Only.json" for p in ROOT.rglob("*.json"))
 # Establish the Hugging Face versions before the core install can resolve them.
 dockerfile=(ROOT/"Dockerfile").read_text(encoding="utf-8")

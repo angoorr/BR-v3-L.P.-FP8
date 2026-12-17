@@ -7,6 +7,8 @@ Node #17 selects `mila-volkov.safetensors` at strength 1.0. Set the private URL 
 ## Build and deploy
 
 1. Commit the extracted files to the root of your GitHub repository, including `.github/workflows/build.yml`, `.gitattributes` and `.dockerignore`.
+
+   Keep the bundled `.gitattributes` rule when committing with Git. It protects the workflow from line-ending normalization. The source validation checks the workflow file's actual SHA-256 against the expected digest and audit manifest, so equivalent Git rules and byte-identical web uploads pass.
 2. Open **BeyondReality image validation** in GitHub Actions. A push validates the candidate. To publish after validation, use **Run workflow** with **publish_candidate**. Use the full digest from the published-image artifact. The browser and runtime evidence gates block publication when a mandatory check fails.
 3. Use the settings below. For a private GHCR image add Registry Auth with a package-read credential for the image. Run the first paid test only after the Linux job passes. Run a reduced-resolution test on the default route before the full saved 1600×2784 graph, then verify the optional paths.
 4. Watch **System** for image pulls/extraction, then **Container** for transfer, hashing and local readiness. Open both public portals and verify an output before treating this image as ready for production.
