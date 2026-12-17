@@ -83,6 +83,9 @@ jobs:
           printf '%s\n' "$image@$digest" > outputs/image-manifest/image-reference.txt
           amd64_manifest "$image@$digest" outputs/image-manifest/linux-amd64.json
           jq -er '.layers | "AMD64 layers: \(length), compressed bytes: \(map(.size)|add), largest: \(map(.size)|max)"' outputs/image-manifest/linux-amd64.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.layers | to_entries | sort_by(.value.size) | reverse | .[:10][] |
+            "Layer \(.key + 1) \(.value.digest): \(.value.size) compressed bytes"' \
+            outputs/image-manifest/linux-amd64.json >> "$GITHUB_STEP_SUMMARY"
           if [[ -n "$BASELINE_IMAGE" ]]; then
             if [[ "$BASELINE_IMAGE" != "$image"@sha256:* ]]; then
               echo "Baseline must be a GHCR digest from this image repository." >&2
