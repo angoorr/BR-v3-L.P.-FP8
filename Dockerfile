@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 FROM scratch AS project-files
 COPY input/ /opt/ComfyUI/input/
-COPY workflows/ /opt/ComfyUI/user/default/workflows/
+COPY workflows/Beyond_Reality_V3_Local_Qwen_UserFriendly.json /opt/ComfyUI/user/default/workflows/
 COPY manifest/ /usr/local/share/runpod/
 COPY scripts/ /usr/local/lib/beyondreality/
 COPY scripts/default_route.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/default_route.py

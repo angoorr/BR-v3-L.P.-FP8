@@ -2,7 +2,7 @@
 
 | Check | Result |
 |---|---|
-| Workflow hash and structure | PASS. Exact input bytes match. 176 nodes, six subgraphs and 337 links. |
+| Workflow hash and structure | PASS. The FLUX-free UserFriendly preset has 179 nodes, five subgraphs and 305 links. The remaining subgraphs and model stack are preserved. |
 | Pack sources | PASS (archive identities). Verified SHA-256 for 21 pinned public archives. Local AIO pack is copied from the supplied GitHub mirror. |
 | Fixed models | 28 entries have byte counts and hashes. Public HF sources were probed with a nonzero byte range. The BFL primary is gated. The pinned same-SHA-256 FLUX fallback passed anonymous range checks. Authorized Civitai downloads still depend on file access. |
 | Transfer regression tests | PASS. 41 tests including private HF character selection, disjoint multipart ranges, exact-byte retry, retry and restart behavior, and same-hash fallback. |
@@ -72,11 +72,11 @@ Local checks count all 28 fixed files and exercise the current connector and sch
 
 ## Default-route downloads and validation
 
-The current package uses 59 fresh ranges for the 17 fixed manual-route assets, two for Mila, 17 for the auto-prompting pair, six for independent small optional files and 12 for deferred large optional files. The Qwen GGUF uses 12 ranges and its projector uses five. The 96-range synthetic loopback fan-out uses the actual connector and scheduler. Dedicated transfer tests cover exact byte coverage for both Qwen layouts and exact-byte resume from a partially completed 12-range layout after lowering the cap. The four runtime partitions retain their original structure.
+The range allocation uses 29 fresh ranges for the eight fixed manual-route assets, two for Mila, 17 for the auto-prompting pair, 37 for optional refinement and detail assets and 11 for the alternate checkpoint and Depth Control. The Qwen GGUF uses 12 ranges and its projector uses five. The 96-range synthetic loopback fan-out uses the actual connector and scheduler. Dedicated transfer tests cover exact byte coverage for both Qwen layouts and exact-byte resume from a partially completed 12-range layout after lowering the cap.
 
-The scheduling fixture holds both the manual route and vision projector open while checking that the Qwen pair has started and the large optional requests are deferred. It verifies that the manual milestone appears independently, that the projector is required for auto-prompt readiness, and that the later optional failure preserves both milestones.
+The scheduling fixture holds both the manual route and vision projector open while checking that the Qwen pair and optional requests have started. It verifies that the manual milestone appears independently, that the projector is required for auto-prompt readiness, and that the later optional failure preserves both milestones.
 
-The browser preflight parks the nine optional weight files away from their original names. The pinned backend validates all four exported outputs with filename fixtures on both the manual and Qwen inspiration routes. Enabling Depth Control rejects the image outputs while its weights are missing. CI also verifies the Depth Control and ControlNet eye detailer routes with their fixtures restored. The workflow-specific hook rewires inactive prompt links because ComfyUI's queue check traverses connected lazy inputs. The selected inputs and saved JSON stay intact. [Pinned ComfyUI implementation](https://github.com/Comfy-Org/ComfyUI/blob/914894e84ba3cf23011d29307f9b5b9c28f9768b/execution.py#L1037-L1079)
+The browser preflight parks 19 optional weight files away from their original names. The pinned backend checks all four exported outputs with filename fixtures on both the manual and Qwen inspiration routes. Enabling Depth Control rejects the image outputs while its weights are missing. CI also tests Depth Control, its eye detailer, and the FLUX and skin texture refinement routes with their fixtures restored. The workflow-specific hook rewires inactive prompt links because ComfyUI's queue check traverses connected lazy inputs. [Pinned ComfyUI implementation](https://github.com/Comfy-Org/ComfyUI/blob/914894e84ba3cf23011d29307f9b5b9c28f9768b/execution.py#L1037-L1079)
 
 The validation fixture also exposed an existing ControlNet eye detailer issue. The pinned Impact Pack enumerates the scheduler-handler registry while the pinned RES4LYF adds `beta57` to the old name lists. The build registers RES4LYF's original sigma calculation in the handler registry and validates the actual `AiorbustDetailer` schema. [Pinned RES4LYF code](https://github.com/ClownsharkBatwing/RES4LYF/blob/119679d8d8d26e6db52757e705488abb6399d7d4/res4lyf.py)
 
@@ -88,4 +88,30 @@ GitHub Actions run 50052891406 reached the model-discovery stage and stopped at 
 
 The discovery check reads both visible input groups and confirms the exact local Qwen filename is selectable. The Qwen file and projector must also exist at their manifest paths. If discovery fails, the evidence includes the manifest asset, the node and input when applicable, and a bounded reason. The release gate still blocks an incomplete result.
 
-Local verification reproduced `KeyError('required')` against the live pinned CPU backend's response. The corrected discovery check passed for all 28 fixed filename fixtures. Chromium import and backend validation then passed for all four outputs on both the manual and auto-prompt routes with deferred assets hidden. The 59-test suite passed. The corrected Linux Actions run remains unverified.
+Local verification reproduced `KeyError('required')` against the live pinned CPU backend's response. The corrected discovery check passed for all 28 fixed filename fixtures. Chromium import and backend validation then passed for all four outputs on both the manual and auto-prompt routes with optional assets hidden. The corrected Linux Actions run passed V01–V08. [Successful Actions run](https://github.com/angoorr/BR-v3-Local-Prompting/actions/runs/50056475307)
+
+## Continuous download queue and host extraction
+
+The December 17 RunPod System log records 170 seconds from pull start to image completion. The last blob was downloaded at 13:28:16 UTC. The image finished at 13:30:23 UTC, a 127-second tail after the last download. Blob `ce3e1fc31e0a` downloaded at 13:28:07 and spent about 79 seconds extracting. Host CPU decompression and writing the expanded layer can both contribute. The log does not measure their individual shares.
+
+The published Linux amd64 manifest gives `ce3e1fc31e0a` a compressed size of 1,005,842,246 bytes, with the OCI gzip media type. Its image config history identifies the layer as the residual `COPY /opt/venv/ /opt/venv/` step. This points to the residual Python runtime as the first place to profile for removable bytes or redundant files. BuildKit supports zstd and inherited gzip layer reuse through `force-compression=false`. AWS measured faster startup on Fargate. RunPod compatibility and speed for the leased host remain unverified. This update retains the compatible gzip publication path and its cacheable inherited blobs. [Docker BuildKit exporters](https://docs.docker.com/build/exporters/) · [AWS zstd results](https://aws.amazon.com/blogs/containers/reducing-aws-fargate-startup-times-with-zstd-compressed-container-images/)
+
+The Container log shows an HTTP 401 during Mila's identity lookup and no character transfer. FLUX's official source returned a separate 401, then its same-hash public fallback completed. RawGirl and both Qwen files also verified. The private character requires a working read token for its own repository.
+
+The previous installer waited until 13:34:00 UTC to start three lower-priority large files, about 214 seconds after startup. The new queue submits every enabled file immediately. The local tests show Beyondrealism2 ahead of Depth Control in a saturated queue, optional work starting before the default and Qwen jobs finish, and admission of 96 simultaneous requests. The 59-test suite passed. Fresh RunPod timing remains unmeasured.
+
+## UserFriendly raw iPhone preset
+
+The authenticated local Chromium replay opened the preset, reopened its export in a fresh browser context, and produced the same API graph. With 19 optional filename fixtures hidden, the pinned CPU backend accepted all four outputs on the manual and Qwen inspiration routes. It rejected the Depth Control image outputs while the relevant weights were hidden. With the fixtures restored, Depth Control, its eye detailer, and the FLUX plus skin texture route validated. All six subgraphs, links and LoRA settings match the EASY source. The saved CRT node width matches the pinned extension's 650 px live width. Linux publishing and GPU image generation remain unverified.
+
+## SchmusRealism Flyaways
+
+Public Civitai version metadata identifies file 3356094 as the 48,236,568-byte SchmusRealism Flyaways Safetensors and publishes the SHA-256 in the model lock. The anonymous download probe redirected to sign-in. The package uses the existing `CIVITAI_TOKEN` bearer authentication and validates byte ranges and the final hash. Authenticated Civitai transfer and visual output remain unverified. Flyaways uses one range alongside Mila. Depth Anything drops from four ranges to three, preserving the 96-connection plan. [Exact Civitai metadata](https://civitai.com/api/v1/model-versions/3455266) · [Civitai authentication](https://github.com/civitai/civitai-developer-docs/blob/main/site/guide/authentication.md)
+
+## FLUX pass removal and checkpoint filename update
+
+The ZIP diff against the supplied package verifies that all unaffected nodes, five retained subgraphs, retained fixed weight identities, and the Docker and GitHub Actions files are preserved. The seven removed FLUX assets total 28,003,527,858 bytes. The former pre-FLUX image now supplies the same skin texture and final post-processing inputs, including the retained before/after skin preview.
+
+The new filename `beyondrealismnsfwkrea2.safetensors` resolves to the same 12,820,119,020-byte SHA-256 as the previous checkpoint. A range probe returned HTTP 206 for the Safetensors prefix and header, which report `F8_E4M3` tensors. Node 1199 retains its former loader settings and has the new name in both saved widget representations. The model manifest keeps the 96-connection ceiling and now plans 73 fresh ranges with Mila. [Hugging Face repository metadata](https://huggingface.co/api/models/dci05049/krea2/revision/62475043ab2225e968e4c5f1f58a279102cd0302?blobs=true)
+
+The 59 local tests passed. The patched Chromium fixture opened, exported and reopened the FLUX-free workflow. The backend discovered all 22 fixed filenames and accepted all four outputs with manual and Qwen prompting while optional files were hidden. With the fixtures restored, the Depth Control branch selected the renamed checkpoint and passed validation, along with the retained eye detailer and skin texture options. Linux CI and real GPU rendering remain unverified.

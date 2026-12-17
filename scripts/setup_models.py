@@ -29,7 +29,7 @@ CHUNK = 256 * 1024
 DIRECT_STAGE_MIN = 4_000_000_000
 MODEL_CONNECTION_CEILING = 96
 MAX_FILE_RANGES = 12
-PRIORITY_ASSETS = frozenset({"raw", "klein", "kclip", "fclip"}) | AUTO_PROMPT_ASSET_IDS
+PRIORITY_ASSETS = frozenset({"raw", "kclip"}) | AUTO_PROMPT_ASSET_IDS
 
 class PublicResolver(ThreadedResolver):
     async def resolve(self, host, port=0, family=0):
@@ -111,9 +111,10 @@ def mark_verified(path):
 class RangeScheduler:
     """Allocate extra HTTP requests by file without interrupting active ranges."""
 
-    def __init__(self, capacity, priority, grace=3.0):
+    def __init__(self, capacity, priority, grace=3.0, secondary=()):
         self.capacity = capacity
         self.priority = frozenset(priority)
+        self.secondary = frozenset(secondary)
         self.unseen = set(priority)
         self.grace_end = time.monotonic() + grace
         self.active = Counter()
@@ -126,6 +127,9 @@ class RangeScheduler:
             return None
         for model in self.pending:
             if model in self.priority and self.active[model] < 3:
+                return model
+        for model in self.pending:
+            if model in self.secondary:
                 return model
         reserved = min(self.capacity - 1, 3 * len(self.unseen)) if grace_remaining > 0 else 0
         if active < self.capacity - reserved:
@@ -274,7 +278,10 @@ async def character(client):
             api='https://huggingface.co/api/models/'+repo+'/revision/'+rev+'?blobs=true'
             async with client.get(api,headers=headers_for(api),auto_decompress=True,allow_redirects=False) as r:
                 if r.status!=200:
-                    hint='check the repo, revision and HF_TOKEN read permission' if r.status in (401,403,404) else 'check HF availability and the repository revision'
+                    hint='check HF availability and the repository revision'
+                    if r.status in (401,403,404):
+                        hint = ('verify the bound HF_TOKEN can read the exact private repo and check the revision'
+                                if token else 'set HF_TOKEN to a RunPod secret with read access to the private repo')
                     raise InstallIssue(f'Character identity lookup HTTP {r.status}: {hint}')
                 data=await r.json()
             entry=next((f for f in data.get('siblings',[]) if f.get('rfilename')==unquote(path)),None)
@@ -318,9 +325,10 @@ async def move_piece(client, a, target, start, end, index, sources, offsets, che
         cursor=start+received
         try:
             slot = contextlib.nullcontext()
-            if index and extra_slots is not None:
-                slot = (extra_slots.slot(a.get("id", a["destination"]))
-                        if isinstance(extra_slots, RangeScheduler) else extra_slots)
+            if isinstance(extra_slots, RangeScheduler):
+                slot = extra_slots.slot(a.get("id", a["destination"]))
+            elif index and extra_slots is not None:
+                slot = extra_slots
             queued_at = time.monotonic()
             timing = {"connector_wait": 0.0} if first_payload is not None else None
 
@@ -460,7 +468,9 @@ async def locked(client,a,dest,lockdir,extra_slots=None,cooldowns=None):
                 continue
             try:
                 offset=1 if primary_token or a.get('range_check')=='requires_pod_auth' else 0
-                async with response(client, url, offset, offset,
+                slot = (extra_slots.slot(a.get("id", a["destination"])) if isinstance(extra_slots, RangeScheduler)
+                        else contextlib.nullcontext())
+                async with slot, response(client, url, offset, offset,
                                     anonymous=url in a.get("anonymous_urls", ()), cooldowns=cooldowns) as r:
                     m=re.fullmatch(rf'bytes {offset}-{offset}/(\d+)',r.headers.get('Content-Range',''))
                     if m and (not size or int(m[1]) == size) and await r.content.readexactly(1):
@@ -630,11 +640,12 @@ async def main():
     per_origin = setting("MODEL_MAX_CONNECTIONS_PER_ORIGIN",maximum,maximum)
     timeout = setting("MODEL_TRANSFER_TIMEOUT",3600,86400)
     slots = asyncio.Semaphore(workers)
-    # Reserve room for the first range or source probes of other files.
-    # The connector still enforces the hard global and per-host socket limits.
+    # All fixed-file probes and payload ranges are eligible immediately. Skip
+    # the warm-up reserve so a waiting transfer can use every idle slot.
     extra_slots = RangeScheduler(
-        maximum - min(count, workers, maximum // 2),
+        maximum,
         {asset.get("id") for asset in assets} & PRIORITY_ASSETS,
+        grace=0, secondary={"beyond"},
     )
     cooldowns = {}
     resolver = PublicResolver()
@@ -674,19 +685,14 @@ async def main():
         foreground = [asset for asset in assets if asset.get("id") in DEFAULT_ASSET_IDS]
         prompting = [asset for asset in assets if asset.get("id") in AUTO_PROMPT_ASSET_IDS]
         background = [asset for asset in assets if asset.get("id") not in DEFAULT_ASSET_IDS | AUTO_PROMPT_ASSET_IDS]
-        # Let cheap optional files use idle capacity while protecting the default route
-        # from the large, disabled branches.
-        light = [asset for asset in background if asset["bytes"] <= 400_000_000]
-        heavy = [asset for asset in background if asset["bytes"] > 400_000_000]
-        log(f"Model order: {len(foreground) + int(enabled)} default-route files and {len(prompting)} auto-prompt files first, "
-            f"{len(light)} light optional files, "
-            f"{len(heavy)} large optional files deferred")
+        background.sort(key=lambda asset: (asset.get("id") != "beyond", asset.get("id") in {"depth", "depthlora"}))
+        log("All configured files queued at startup. Core and Qwen have priority, then Beyondrealism ahead of Depth Control.")
         async with asyncio.timeout(timeout):
             async with asyncio.TaskGroup() as group:
                 prompting_jobs = [group.create_task(task(asset)) for asset in prompting]
                 early_jobs = ([group.create_task(task(None))] if enabled else [])
                 early_jobs.extend(group.create_task(task(asset)) for asset in foreground)
-                light_jobs = [group.create_task(task(asset)) for asset in light]
+                background_jobs = [group.create_task(task(asset)) for asset in background]
 
                 async def finish_prompting():
                     completed = await asyncio.gather(*prompting_jobs)
@@ -704,8 +710,7 @@ async def main():
                         mark_verified(READY_FILE)
                         log("Default-route weights verified")
                 prompting_results = await prompt_result
-                heavy_results = await asyncio.gather(*(task(asset) for asset in heavy))
-            results = [*early_results, *prompting_results, *heavy_results, *(job.result() for job in light_jobs)]
+            results = [*early_results, *prompting_results, *(job.result() for job in background_jobs)]
         if not all(results):
             raise SystemExit("Model installation incomplete")
     log("All configured weights verified")

@@ -64,16 +64,20 @@ def check_presentation(source, actual):
 
 def check_prompt(source, compiled):
     original={n["id"]:n for n in source["nodes"]}
-    for node, field in [(1236,"unet_name"),(1239,"unet_name"),(3,"clip_name"),(1240,"clip_name"),(2,"vae_name"),(1241,"vae_name")]:
+    for node_id, node in original.items():
+        if node["type"] == "PrimitiveBoolean" and str(node_id) in compiled:
+            assert compiled[str(node_id)]["inputs"]["value"] is node["widgets_values"][0], (node_id, "switch default")
+    for node, field in [(1236,"unet_name"),(1199,"unet_name"),(3,"clip_name"),(2,"vae_name")]:
         got=compiled[str(node)]
         assert got["class_type"]==original[node]["type"]
         assert got["inputs"][field]==original[node]["widgets_values"][0], (node,field)
     assert compiled["1236"]["inputs"]["weight_dtype"]=="default"
     assert compiled["1253"]["inputs"]["texture_model"]=="auto (1xSkinContrast-High-SuperUltraCompact)"
     assert compiled["1253"]["inputs"]["skin_detail_amount"]==0.0
-    for node in (17,1251):
-        fixed={x["lora"] for x in original[node]["widgets_values"] if isinstance(x,dict) and x.get("on")}
-        live={x["lora"] for x in compiled[str(node)]["inputs"].values() if isinstance(x,dict) and x.get("on") and "lora" in x}
+    for node in (17,1202):
+        fixed={x["lora"]: x["strength"] for x in original[node]["widgets_values"] if isinstance(x,dict) and x.get("on")}
+        live={x["lora"]: x["strength"] for x in compiled[str(node)]["inputs"].values()
+              if isinstance(x,dict) and x.get("on") and "lora" in x}
         assert live==fixed, (node,"LoRA stack")
 
 

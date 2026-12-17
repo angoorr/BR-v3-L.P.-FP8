@@ -488,25 +488,26 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
-        self.assertEqual(len(counts), 28)
-        self.assertEqual(sum(counts.values()), 94)
-        self.assertEqual([counts[k] for k in ("raw", "klein", "kclip", "fclip")], [8] * 4)
+        self.assertEqual(len(counts), 22)
+        self.assertEqual(sum(counts.values()), 71)
+        self.assertEqual([counts[k] for k in ("raw", "kclip")], [8, 8])
         self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
-        self.assertEqual([counts[k] for k in ("wan", "fvae", "depthlora", "mmproj")], [3, 3, 2, 5])
+        self.assertEqual([counts[k] for k in ("wan", "depthlora", "mmproj")], [3, 2, 5])
+        self.assertEqual([counts[k] for k in ("flyaways", "depth")], [1, 3])
         gguf = next(a for a in assets if a["id"] == "gguf")
         self.assertEqual(m.planned_range_count(gguf, gguf["bytes"], "8"), 8)
         character = {"destination": m.MILA_PATH, "max_parallel_ranges": min(2, 96 - sum(counts.values()))}
         self.assertEqual(m.planned_range_count(character, 457_112_024, None), 2)
         self.assertEqual(m.planned_range_count(character, 2_000_000_000, None), 2)
 
-    async def test_all_96_ranges_fit_real_96_connection_connector(self):
+    async def test_all_73_ranges_fit_real_96_connection_connector(self):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
         counts["mila"] = 2
         total = sum(counts.values())
-        self.assertEqual(total, 96)
-        scheduler = m.RangeScheduler(96 - len(counts), m.PRIORITY_ASSETS)
+        self.assertEqual(total, 73)
+        scheduler = m.RangeScheduler(96, m.PRIORITY_ASSETS, grace=0, secondary={"beyond"})
         received = 0
         all_arrived = asyncio.Event()
 
@@ -528,7 +529,7 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
             url = "http://127.0.0.1:" + str(site._server.sockets[0].getsockname()[1])
             async with ClientSession(connector=m.aiohttp.TCPConnector(limit=96,limit_per_host=96)) as client:
                 async def request(model, index):
-                    async with (scheduler.slot(model) if index else contextlib.nullcontext()):
+                    async with scheduler.slot(model):
                         async with client.get(url) as response:
                             self.assertEqual(await response.read(), b"x")
 
@@ -542,7 +543,7 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(received, total)
         self.assertEqual(scheduler.active.total(),0)
 
-    async def test_auto_prompt_and_default_route_start_before_large_optional_transfers(self):
+    async def test_optional_downloads_start_while_default_and_prompt_jobs_are_running(self):
         assets = json.loads((Path(__file__).resolve().parents[1] / "manifest/assets.lock.json").read_bytes())
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -558,19 +559,19 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         entered_foreground = asyncio.Event()
         entered_optional = asyncio.Event()
         default_verified = asyncio.Event()
-        started = set()
+        started = []
 
         async def install(_client, asset, *_args):
             model_id = asset.get("id", "mila")
-            started.add(model_id)
+            started.append(model_id)
             if model_id == "raw":
                 entered_foreground.set()
                 await release_default.wait()
             if model_id == "mmproj":
                 await release_projector.wait()
             if model_id == "depth":
-                self.assertTrue(ready.is_file())
-                self.assertTrue(prompt_ready.is_file())
+                self.assertFalse(ready.is_file())
+                self.assertFalse(prompt_ready.is_file())
                 entered_optional.set()
                 await release_optional.wait()
                 raise m.InstallIssue("simulated optional provider denial")
@@ -597,15 +598,15 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
             task = asyncio.create_task(run_with_optional_failure())
             try:
                 await asyncio.wait_for(entered_foreground.wait(), 5)
+                await asyncio.wait_for(entered_optional.wait(), 5)
                 self.assertFalse(ready.exists())
-                self.assertTrue({"mila", "gguf", "mmproj"} <= started)
-                self.assertTrue({"depth", "beyond"}.isdisjoint(started))
+                self.assertTrue({"mila", "flyaways", "gguf", "mmproj", "depthlora"} <= set(started))
+                self.assertLess(started.index("flyaways"), started.index("raw"))
+                self.assertLess(started.index("beyond"), started.index("depth"))
                 release_default.set()
                 await asyncio.wait_for(default_verified.wait(), 5)
                 self.assertFalse(prompt_ready.exists())
-                self.assertTrue({"depth", "beyond"}.isdisjoint(started))
                 release_projector.set()
-                await asyncio.wait_for(entered_optional.wait(), 5)
                 self.assertTrue(ready.is_file())
                 release_optional.set()
                 await task
@@ -618,7 +619,7 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                         await task
 
     async def test_priority_jumps_busy_queue_and_regular_files_take_turns(self):
-        scheduler = m.RangeScheduler(1, {"raw"}, grace=0)
+        scheduler = m.RangeScheduler(1, {"raw"}, grace=0, secondary={"beyond"})
         order = []
 
         async def take(model, label):
@@ -627,11 +628,11 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
 
         async with scheduler.slot("existing"):
             tasks = [asyncio.create_task(take(model, label)) for model, label in
-                     (("a", "a1"), ("a", "a2"), ("b", "b1"), ("raw", "raw"))]
+                     (("a", "a1"), ("a", "a2"), ("depth", "depth"), ("raw", "raw"), ("beyond", "beyond"))]
             await asyncio.sleep(0)
             self.assertEqual(order, [])
         await asyncio.wait_for(asyncio.gather(*tasks), timeout=2)
-        self.assertEqual(order, ["raw", "a1", "b1", "a2"])
+        self.assertEqual(order, ["raw", "beyond", "a1", "depth", "a2"])
 
     async def test_legacy_fifo_leaves_late_critical_range_behind_burst(self):
         orders = []

@@ -1,5 +1,19 @@
 [
   {
+    "id": "flyaways",
+    "destination": "loras/SchmusRealism_Flyaways.safetensors",
+    "bytes": 48236568,
+    "sha256": "06b5c6cf58629a609f8617d8755fdaec4736bed624e41a66991029304e95e947",
+    "urls": [
+      "https://civitai.com/api/download/models/3455266?fileId=3356094"
+    ],
+    "identity_source": "https://civitai.com/api/v1/model-versions/3455266",
+    "primary_token": "CIVITAI_TOKEN",
+    "nodes": [
+      17
+    ]
+  },
+  {
     "bytes": 13491923224,
     "sha256": "1a5674d0c703013240bc8d19c25d4dad30ee4b274b6c83c01396aca96af0cc19",
     "urls": [
@@ -27,22 +41,23 @@
     "bytes": 12820119020,
     "sha256": "94d92700fc45200ef053895ec5655d4f64a69b924c1efaa457521dfc22bd5e00",
     "urls": [
-      "https://huggingface.co/dci05049/krea2/resolve/62475043ab2225e968e4c5f1f58a279102cd0302/Beyondrealism2.safetensors"
+      "https://huggingface.co/dci05049/krea2/resolve/62475043ab2225e968e4c5f1f58a279102cd0302/beyondrealismnsfwkrea2.safetensors"
     ],
     "proof": "https://huggingface.co/api/models/dci05049/krea2/revision/main?blobs=true",
     "probe": {
       "status": 206,
-      "content_range": "bytes 1-1/12820119020",
+      "content_range": "bytes 8-45983/12820119020",
       "exact": true
     },
     "gated": false,
     "id": "beyond",
     "max_parallel_ranges": 6,
-    "destination": "diffusion_models/Beyondrealism2.safetensors",
+    "destination": "diffusion_models/beyondrealismnsfwkrea2.safetensors",
     "nodes": [
       1199
     ],
-    "identity_source": "https://huggingface.co/api/models/dci05049/krea2/revision/main?blobs=true"
+    "identity_source": "https://huggingface.co/api/models/dci05049/krea2/revision/main?blobs=true",
+    "source_requested": "https://huggingface.co/dci05049/krea2/resolve/main/beyondrealismnsfwkrea2.safetensors"
   },
   {
     "bytes": 8875719384,
@@ -86,81 +101,6 @@
       1201
     ],
     "identity_source": "https://huggingface.co/api/models/Comfy-Org/Wan-2.1/revision/main?blobs=true"
-  },
-  {
-    "bytes": 18157185168,
-    "sha256": "0975d6b77b5f510b99547d6724a208e36527df654e8f6134f59ece3f9f30da58",
-    "urls": [
-      "https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/resolve/1498bcb8aaebb230bae82c34b02ecc4087beebac/flux-2-klein-9b.safetensors",
-      "https://huggingface.co/dci05049/flux2-klein-9b/resolve/dd4916078fdb40f9deca0b402df1c7ea08e6cba4/flux-2-klein-9b.safetensors"
-    ],
-    "proof": "https://huggingface.co/api/models/black-forest-labs/FLUX.2-klein-9B/revision/main?blobs=true",
-    "probe": {
-      "status": 401,
-      "issue": "HTTPError"
-    },
-    "gated": "auto",
-    "id": "klein",
-    "destination": "diffusion_models/flux-2-klein-9b.safetensors",
-    "nodes": [
-      1239
-    ],
-    "identity_source": "https://huggingface.co/api/models/black-forest-labs/FLUX.2-klein-9B/revision/main?blobs=true",
-    "primary_token": "HF_TOKEN",
-    "anonymous_urls": [
-      "https://huggingface.co/dci05049/flux2-klein-9b/resolve/dd4916078fdb40f9deca0b402df1c7ea08e6cba4/flux-2-klein-9b.safetensors"
-    ],
-    "fallback_evidence": {
-      "source_metadata": "https://huggingface.co/api/models/dci05049/flux2-klein-9b/revision/dd4916078fdb40f9deca0b402df1c7ea08e6cba4?blobs=true",
-      "status": 206,
-      "offsets": [
-        1,
-        4539296292,
-        9078592584,
-        13617888876
-      ]
-    }
-  },
-  {
-    "bytes": 8664848742,
-    "sha256": "abad16806e0cbabc54e0325d6565847443fe396d5f0be38bb3cd3fe75a1201d6",
-    "urls": [
-      "https://huggingface.co/Comfy-Org/Flux-2-Klein-9B/resolve/1138ce884c8e977cdacacbe779784fec4426bb3f/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors"
-    ],
-    "proof": "https://huggingface.co/api/models/Comfy-Org/Flux-2-Klein-9B/revision/main?blobs=true",
-    "probe": {
-      "status": 206,
-      "content_range": "bytes 1-1/8664848742",
-      "exact": true
-    },
-    "gated": false,
-    "id": "fclip",
-    "destination": "text_encoders/qwen_3_8b_fp8mixed.safetensors",
-    "nodes": [
-      1240
-    ],
-    "identity_source": "https://huggingface.co/api/models/Comfy-Org/Flux-2-Klein-9B/revision/main?blobs=true"
-  },
-  {
-    "bytes": 336213556,
-    "sha256": "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5",
-    "urls": [
-      "https://huggingface.co/Comfy-Org/flux2-dev/resolve/9630c1b4b6e690497ae0c19bb6b1b35d4ebedcb7/split_files/vae/flux2-vae.safetensors"
-    ],
-    "proof": "https://huggingface.co/api/models/Comfy-Org/flux2-dev/revision/main?blobs=true",
-    "probe": {
-      "status": 206,
-      "content_range": "bytes 1-1/336213556",
-      "exact": true
-    },
-    "gated": false,
-    "id": "fvae",
-    "max_parallel_ranges": 3,
-    "destination": "vae/flux2-vae.safetensors",
-    "nodes": [
-      1241
-    ],
-    "identity_source": "https://huggingface.co/api/models/Comfy-Org/flux2-dev/revision/main?blobs=true"
   },
   {
     "bytes": 19403677888,
@@ -291,86 +231,6 @@
     "identity_source": "https://huggingface.co/api/models/p3cyc/KREA2/revision/main?blobs=true"
   },
   {
-    "bytes": 348167344,
-    "sha256": "16c454cb57d3d22c7a61d9ec8ed73036028cde9409588edc37f101bdbf35d338",
-    "urls": [
-      "https://huggingface.co/lrzjason/Consistance_Edit_Lora/resolve/825b73f9952186f807acb44f05dec4ec5044f394/f2k_9B_lcs_consist_20260415.safetensors"
-    ],
-    "proof": "https://huggingface.co/api/models/lrzjason/Consistance_Edit_Lora/revision/main?blobs=true",
-    "probe": {
-      "status": 206,
-      "content_range": "bytes 1-1/348167344",
-      "exact": true
-    },
-    "gated": false,
-    "id": "lcs",
-    "destination": "loras/f2k_9B_lcs_consist_20260415 (1).safetensors",
-    "nodes": [
-      1251
-    ],
-    "identity_source": "https://huggingface.co/api/models/lrzjason/Consistance_Edit_Lora/revision/main?blobs=true"
-  },
-  {
-    "bytes": 82866696,
-    "sha256": "1b18aa689abee31f2a0037741a30f87c39d892b802e408e9f8d66bb0bd2b216d",
-    "urls": [
-      "https://huggingface.co/Danrisi/Samsung_FluxKlein_9b/resolve/39b2d2af9848335637b91bc5d948945cf0131c8a/Samsung_fluxklein9b.safetensors"
-    ],
-    "proof": "https://huggingface.co/api/models/Danrisi/Samsung_FluxKlein_9b/revision/main?blobs=true",
-    "probe": {
-      "status": 206,
-      "content_range": "bytes 1-1/82866696",
-      "exact": true
-    },
-    "gated": false,
-    "id": "samsung",
-    "destination": "loras/Samsung_fluxklein9b.safetensors",
-    "nodes": [
-      1251
-    ],
-    "identity_source": "https://huggingface.co/api/models/Danrisi/Samsung_FluxKlein_9b/revision/main?blobs=true"
-  },
-  {
-    "bytes": 331379616,
-    "sha256": "9788dcbeffb79a7823427aaadd47ea122077e3cd9f142de012b58649d50b897e",
-    "urls": [
-      "https://huggingface.co/dci05049/spicy-sdxl/resolve/9093d8a1cc4d6c4b91c20548d30a8b82227d2190/Klein_realistic_I2I.safetensors"
-    ],
-    "proof": "https://huggingface.co/api/models/dci05049/spicy-sdxl/revision/main?blobs=true",
-    "probe": {
-      "status": 206,
-      "content_range": "bytes 1-1/331379616",
-      "exact": true
-    },
-    "gated": false,
-    "id": "i2i",
-    "destination": "loras/Klein_realistic_I2I.safetensors",
-    "nodes": [
-      1251
-    ],
-    "identity_source": "https://huggingface.co/api/models/dci05049/spicy-sdxl/revision/main?blobs=true"
-  },
-  {
-    "bytes": 82866736,
-    "sha256": "d280c26417966302baa39440bc23ec007ee2d1561c9bd5440d42d73e9383362b",
-    "urls": [
-      "https://huggingface.co/andrewwe/klein9bl/resolve/638a47b811269a90de2b3101c7e03404e4d02263/HighResolution9B.safetensors"
-    ],
-    "proof": "https://huggingface.co/api/models/andrewwe/klein9bl/revision/main?blobs=true",
-    "probe": {
-      "status": 206,
-      "content_range": "bytes 1-1/82866736",
-      "exact": true
-    },
-    "gated": false,
-    "id": "hires",
-    "destination": "loras/HighResolution9B.safetensors",
-    "nodes": [
-      1251
-    ],
-    "identity_source": "https://huggingface.co/api/models/andrewwe/klein9bl/revision/main?blobs=true"
-  },
-  {
     "bytes": 861995928,
     "sha256": "fb80547ed79b47c1e3fea7bb9d36297e3917b2115fab6700ca1501350f9f483c",
     "urls": [
@@ -486,7 +346,7 @@
     },
     "gated": false,
     "id": "depth",
-    "max_parallel_ranges": 4,
+    "max_parallel_ranges": 3,
     "destination": "depth/depth-anything/Depth-Anything-V2-Large/depth_anything_v2_vitl.pth",
     "nodes": [
       111

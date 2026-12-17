@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from evidence import identity
+from default_route import WORKFLOW_NAME
 from start_services import COMFY_USERNAME, EDITOR_PATH, ROOT, SHARE, model_discovery_issue
 
 READY = """() => window.app?.rootGraph === window.graph && !!window.graph
@@ -27,7 +28,7 @@ READY = """() => window.app?.rootGraph === window.graph && !!window.graph
  && !!window.LiteGraph?.registered_node_types?.["CRT Post-Process Suite"]
  && !!window.LiteGraph?.registered_node_types?.["Power Lora Loader (rgthree)"]"""
 URL = "http://127.0.0.1:8188"
-source = ROOT/"user/default/workflows/Original.json"
+source = ROOT/"user/default/workflows"/WORKFLOW_NAME
 report = Path(sys.argv[1])
 gates = {f"V{i:02}":"NOT_RUN" for i in range(1,9)}
 stage = "setup"
@@ -500,6 +501,10 @@ def verify_early_route(root, assets, original, compiled, send, compile_early):
     eye_detailer["prompt"]["1317"]["inputs"]["value"] = True
     restored_eye = send(eye_detailer)
     assert restored_eye["valid"] and expected <= set(restored_eye["outputs"]), restored_eye["errors"]
+    refine = deepcopy(payload)
+    refine["prompt"]["1325"]["inputs"]["value"] = True
+    restored_refine = send(refine)
+    assert restored_refine["valid"] and expected <= set(restored_refine["outputs"]), restored_refine["errors"]
     return {"optional_files_hidden": len(hidden), "default_outputs": sorted(ready["outputs"]),
             "auto_prompt_outputs": sorted(auto_ready["outputs"]),
             "depth_requires_weights": True, "restored_depth_and_eye_validate": True}

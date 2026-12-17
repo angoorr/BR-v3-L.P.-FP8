@@ -126,15 +126,6 @@
     "strip_root": true
   },
   {
-    "name": "TextEncodeEditAdvanced",
-    "repository": "BigStationW/ComfyUi-TextEncodeEditAdvanced",
-    "commit": "1a1bf8cc032fea64affce2e2dbfbd479585481f8",
-    "version": null,
-    "url": "https://codeload.github.com/BigStationW/ComfyUi-TextEncodeEditAdvanced/zip/1a1bf8cc032fea64affce2e2dbfbd479585481f8",
-    "sha256": "20d447ee8717091a3f5d967ce6e434c10c274432aa8d53f133c631f78b04c165",
-    "strip_root": true
-  },
-  {
     "name": "comfyui-krea2-controlnet",
     "repository": "facok/comfyui-krea2-controlnet",
     "commit": "79ebfd3bd80d2180b334dd7ce57f3c9ddaa0848f",

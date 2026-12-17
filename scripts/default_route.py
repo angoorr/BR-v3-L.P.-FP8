@@ -2,14 +2,14 @@
 from pathlib import Path
 
 WORKFLOW_ID = "647a1b7a-f8ac-4d30-b2ae-ab659b46e9cc"
+WORKFLOW_NAME = "Beyond_Reality_V3_Local_Qwen_UserFriendly.json"
 MILA_PATH = "loras/mila-volkov.safetensors"
 READY_FILE = Path("/run/beyondreality-default-weights-ready")
 AUTO_PROMPT_READY_FILE = Path("/run/beyondreality-auto-prompt-weights-ready")
 FULL_STATUS = Path("/run/beyondreality-status.json")
 
 DEFAULT_ASSET_IDS = frozenset({
-    "raw", "kclip", "wan", "klein", "fclip", "fvae", "details", "real3d", "textfusion",
-    "candid", "lcs", "samsung", "i2i", "hires", "skincontrast", "sam31", "itf",
+    "raw", "kclip", "wan", "details", "real3d", "textfusion", "candid", "flyaways",
 })
 AUTO_PROMPT_ASSET_IDS = frozenset({"gguf", "mmproj"})
 
@@ -19,7 +19,7 @@ SWITCH_CONTROLS = {
     "1299": "1298", "1301": "1300", "1303": "1302", "1305": "1304",
     "1307": "1306", "1309": "1308", "1311": "1310", "1314": "1313",
     "1316": "1315", "1318": "1317", "1320": "1319", "1321": "1319",
-    "1322": "1319", "1324": "1323", "1326": "1325", "1328": "1327",
+    "1322": "1319", "1326": "1325", "1328": "1327",
     "1330": "1329", "1332": "1331", "1334": "1333", "1336": "1335",
     "1338": "1337", "1340": "1339",
 }

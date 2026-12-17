@@ -241,22 +241,6 @@
   },
   {
     "scope": "root",
-    "id": 1240,
-    "type": "CLIPLoader",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1239,
-    "type": "UNETLoader",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
     "id": 1167,
     "type": "PreviewImage",
     "mode": 2,
@@ -273,22 +257,6 @@
   },
   {
     "scope": "root",
-    "id": 1249,
-    "type": "EmptyLatentImage",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1247,
-    "type": "GetImageSize",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
     "id": 152,
     "type": "CLIPTextEncode",
     "mode": 0,
@@ -301,14 +269,6 @@
     "type": "AiorbustDetailer",
     "mode": 0,
     "pack": "AIO-Bust-BeyondReality-local",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1250,
-    "type": "VAEDecode",
-    "mode": 0,
-    "pack": "ComfyUI",
     "kind": "backend"
   },
   {
@@ -377,14 +337,6 @@
   },
   {
     "scope": "root",
-    "id": 1267,
-    "type": "523ec798-6dd9-441e-95dd-e50df57a49cd",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "subgraph"
-  },
-  {
-    "scope": "root",
     "id": 22,
     "type": "SaveImageNoMetadataNode",
     "mode": 0,
@@ -405,14 +357,6 @@
     "type": "RealismInjector",
     "mode": 0,
     "pack": "comfyui-realism-injector",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1266,
-    "type": "TextEncodeEditAdvanced",
-    "mode": 0,
-    "pack": "TextEncodeEditAdvanced",
     "kind": "backend"
   },
   {
@@ -505,14 +449,6 @@
   },
   {
     "scope": "root",
-    "id": 1251,
-    "type": "Power Lora Loader (rgthree)",
-    "mode": 0,
-    "pack": "rgthree-comfy",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
     "id": 1175,
     "type": "AiorbustImageBatchLoader",
     "mode": 0,
@@ -574,22 +510,6 @@
     "mode": 0,
     "pack": "ComfyUI",
     "kind": "subgraph"
-  },
-  {
-    "scope": "root",
-    "id": 1257,
-    "type": "Image Comparer (rgthree)",
-    "mode": 2,
-    "pack": "rgthree-comfy",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1241,
-    "type": "VAELoader",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
   },
   {
     "scope": "root",
@@ -882,22 +802,6 @@
   {
     "scope": "root",
     "id": 1322,
-    "type": "ComfySwitchNode",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1323,
-    "type": "PrimitiveBoolean",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1324,
     "type": "ComfySwitchNode",
     "mode": 0,
     "pack": "ComfyUI",
@@ -1216,54 +1120,6 @@
     "kind": "backend"
   },
   {
-    "scope": "Sampler",
-    "id": 1263,
-    "type": "GetImageSize",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Sampler",
-    "id": 1259,
-    "type": "KSamplerSelect",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Sampler",
-    "id": 1260,
-    "type": "Flux2Scheduler",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Sampler",
-    "id": 1258,
-    "type": "SamplerCustomAdvanced",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Sampler",
-    "id": 1265,
-    "type": "BasicGuider",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Sampler",
-    "id": 1264,
-    "type": "RandomNoise",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
     "scope": "Photography Prompt Director · existing Qwen + lazy modes",
     "id": 300,
     "type": "StringConcatenate",
@@ -1406,5 +1262,173 @@
     "mode": 0,
     "pack": "ComfyUI",
     "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1343,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1344,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1345,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1346,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1347,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1348,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1349,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1350,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1351,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1352,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1353,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1354,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1355,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1356,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1357,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1358,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1359,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1360,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1362,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1363,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1364,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
   }
 ]
