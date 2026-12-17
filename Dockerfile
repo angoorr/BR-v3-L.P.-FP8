@@ -4,6 +4,8 @@ COPY input/ /opt/ComfyUI/input/
 COPY workflows/ /opt/ComfyUI/user/default/workflows/
 COPY manifest/ /usr/local/share/runpod/
 COPY scripts/ /usr/local/lib/beyondreality/
+COPY scripts/default_route.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/default_route.py
+COPY scripts/default_route_node.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/__init__.py
 COPY scripts/jupyter_entry.py /opt/jupyter/lib/python3.12/site-packages/jupyter_entry.py
 
 FROM caddy:2.10.2-alpine@sha256:d8c17a862962def15cde69863a3a463f25a2664942eafd7bdbf050e9c3116b83 AS gateway

@@ -28,10 +28,10 @@ Node #17 already selects `mila-volkov.safetensors`. This template installs that 
 | `HF_TOKEN` | RunPod secret with read access to the private Mila repository when enabled. Access to the linked BFL repository is needed for the official FLUX source. The verified public fallback does not receive the token. |
 | `CHARACTER_LORA_URL` | `https://huggingface.co/angoorr/character-loras/resolve/main/mila-volkov.safetensors` |
 | `CHARACTER_LORA_FILENAME` / `CHARACTER_LORA_SHA256` | Leave blank. The installer resolves private metadata for the exact committed file. |
-| `MODEL_DOWNLOAD_WORKERS` | Leave blank for 28 fixed jobs plus the configured character. |
-| `MODEL_STREAMS_PER_LARGE_FILE` | Leave blank for the doubled size tiers. Optional integer cap from 1 to 8. Files over 400 MB retain at least two ranges. Existing staged downloads finish with their original range layout. |
+| `MODEL_DOWNLOAD_WORKERS` | Leave blank to give every active download in a phase a worker. |
+| `MODEL_STREAMS_PER_LARGE_FILE` | Leave blank for the per-file plan. Optional integer cap from 1 to 12. Existing staged downloads finish with their original range layout. |
 | `MODEL_MULTIPART_STAGE` | Leave blank for direct staging on large files. |
-| `MODEL_MAX_CONNECTIONS` / `MODEL_MAX_CONNECTIONS_PER_ORIGIN` | Leave blank for a budget of 64. Extra ranges queue within this budget, with capacity reserved for each file's first range and source probes. |
+| `MODEL_MAX_CONNECTIONS` / `MODEL_MAX_CONNECTIONS_PER_ORIGIN` | Leave both blank for a 96-connection global and per-origin budget. Remove any lower overrides or set both to 96 for the full plan. Extra ranges queue under a lower cap. |
 | `MODEL_TRANSFER_TIMEOUT` | Optional. Defaults to 3600 seconds. |
 | `COMFYUI_PUBLIC` | Leave blank for the protected gateway. |
 
@@ -49,13 +49,36 @@ Use the updated build.yml to get the per-layer size report. In the original imag
 
 On a cold host, record the Deploy click, last blob received, image pull complete, container start, latest verified model, both public URLs usable and TEMPLATE READY. For the largest files the Container log reports elapsed time waiting for an extra-range slot and from admission to the first payload byte, including connector wait. Compare a full run with all 29 configured files and Mila's private access working. A successful build and synthetic browser fixtures establish package compatibility up to those checks. CUDA inference and the five-to-six-minute cold-start timing require a live run. The successful control recorded 3m 53s pull/extraction and 3m 50s from entrypoint to local TEMPLATE READY.
 
+## Model connection scheduling
+
+The global and per-origin ceilings default to 96 connections. RawGirl INT8, FLUX Klein, both text encoders, and the Qwen auto-prompting pair have priority for extra range slots at startup. The other default-route files and Mila start in the same phase. Small optional files share that phase as workers become available. The alternate checkpoint and depth weights wait for both the default-route and auto-prompting transfer jobs to finish.
+
+| Download order | Fixed files | Fresh ranges |
+| --- | --- | ---: |
+| Default workflow | RawGirl INT8, Krea and FLUX text encoders, Wan and FLUX VAEs, FLUX Klein, enabled styles, SAM3.1, skin texture and upscale assets | 59, plus 2 for Mila |
+| Auto prompting, same first phase | Qwen3.6-27B GGUF and its vision projector | 12 + 5 |
+| Small optional files | Eyeful, ONNX, VitMatte files and SAM1 | 6 |
+| Deferred optional files | Beyondrealism2, Depth Anything weights and depth LoRA | 12 |
+
+**DEFAULT WORKFLOW READY** means you can queue the saved workflow with manual prompting. The milestone requires authenticated JupyterLab, a registered ComfyUI graph and the exact `mila-volkov.safetensors` selection. **AUTO PROMPT MODELS READY** means ComfyUI sees the verified local Qwen and the vision projector is installed. Once both milestones appear, turn on **01 · Auto prompting**. Use the inspiration image controls for vision prompts. FLUX refinement and skin texture start enabled. Wait for **TEMPLATE READY** before using the deferred branches. Select a valid input image before enabling Depth Control.
+
+The pinned ComfyUI queue validator follows connected inputs even when they will be evaluated lazily. For this workflow ID, a prompt hook limits validation to each audited static switch's selected branch. If you enable Depth Control, its model loaders still have to pass normal validation. The saved workflow JSON is preserved byte for byte. [Pinned ComfyUI validator](https://github.com/Comfy-Org/ComfyUI/blob/914894e84ba3cf23011d29307f9b5b9c28f9768b/execution.py#L1037-L1079)
+
+HTTP 429 and 503 release the request and its extra-range slot before backoff. A shared Retry-After cooldown applies to the responding endpoint, including CDN redirects. Transfers preserve the next unwritten byte. The character check starts with the other model tasks. The workflow still requires its selected character before readiness.
+
+Large-file diagnostics report application slot wait, connector queue wait and admitted-to-first-byte elapsed time. Connector queue wait is included in admitted-to-first-byte time. Those timings describe the attempt that first received data.
+
 ## Weight manifest and startup budget
 
 All 28 fixed assets are hash-locked. RawGirl, SkinDetails and Real 3D use the exact Civitai file IDs first and HF only after verified size and SHA-256 equality. TextFusion uses the supplied Civitai file ID and requires authorized access. The secondary TextFusion archive URL was not promoted because its file identity has not been established. FLUX Klein #1239 prefers the official gated repository when HF_TOKEN is present. The fallback has the same published SHA-256 and size as the original checkpoint. Both sources must pass range validation, and the finished checkpoint must pass the existing full-file SHA-256 and format checks. Beyondrealism2, the other listed LoRAs, and the auxiliary models use commit-pinned Hugging Face links where supplied. The full paths, source URLs and hashes are in `manifest/assets.lock.json`.
 
-The image keeps the four-way PyTorch filesystem partition and publishes gzip level 9 with inherited compression preserved. RunPod controls host-level layer extraction. The downloader starts concurrently with both UIs, applies the doubled four/six/eight-range size tiers for multipart files and logs cumulative bytes and interval MB/s every five seconds. Its default slow threshold is 2 MB/s per active connection averaged over 25 seconds, with bounded retry at the next unwritten byte. Orphaned pieces stay staged through retries, files are published atomically only after verification, and one failed model keeps the ready marker false while healthy services stay available.
+The image keeps the four-way PyTorch filesystem partition and publishes gzip level 9 with inherited compression preserved. RunPod controls host-level layer extraction. The downloader starts concurrently with both UIs, uses size tiers and the manifest's per-file range caps and logs cumulative bytes and interval MB/s every five seconds. Its default slow threshold is 2 MB/s per active connection averaged over 25 seconds, with bounded retry at the next unwritten byte. Orphaned pieces stay staged through retries, files are published atomically only after verification, and one failed model keeps the ready marker false while healthy services stay available.
 
-Defaults for fresh transfers are four ranges above 400 MB through 1 GB, six above 1 GB through 8 GB, and eight above 8 GB. The two VAEs that previously used three ranges now use six. Single-stream files stay single-stream. With all 28 fixed assets, 101 ranges are eligible to run across the download, or 105 with the 457 MB character. Available connections are shared, so some ranges wait. The Container log shows the actual part count selected per file, plus a separate line if an existing download uses its earlier layout. Every range checks HTTP 206 and exact Content-Range, while the whole file passes SHA-256 and format verification before publication.
+Fresh transfers use **94 ranges across 28 fixed files**, plus **two for the 457 MB Mila LoRA**, for **96 total**. The seven added ranges go to the Qwen model and projector. The GGUF rises from six to twelve, and the projector rises from four to five. RawGirl, FLUX Klein and both text encoders have eight ranges each. The two VAEs have three each. The alternate checkpoint, depth preprocessor and depth LoRA use six, four and two, respectively.
+
+The 17 manual-route files total **55.023 GB**, or about **55.480 GB** with Mila. The two auto-prompt files add **20.335 GB** to the first phase. Optional assets total **15.572 GB**. These figures describe model payloads. Cold-start time also includes host image preparation, file verification and web readiness.
+
+The totals describe fresh transfer geometry. A lower environment cap, a still-pending source probe, a cooldown, or a resumed download using its earlier range layout can change how many requests are active at a given moment. The installer preserves the old layout during resume and keeps the actual socket budget enforced. Every range checks HTTP 206 and the exact Content-Range, and the whole file passes SHA-256 and format verification before publication.
 
 The fixed download totals **90.930 GB**. With a 457 MB Mila file, budget **91.387 GB** of resident model bytes. Temporary additional assembly space is about **8.07 GB** for eligible smaller multipart files with direct staging enabled, plus up to **0.457 GB** for Mila. Add 25 GB for expanded image/layers and 25 GB for outputs and working margin. That gives **149.0 GB** without Mila and **149.9 GB** with her. Use 160 GB and confirm actual device usage in the first run.
 

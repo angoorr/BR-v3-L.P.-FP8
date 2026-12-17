@@ -1,7 +1,8 @@
 """Concurrent, byte-resumable installation. All transfer state stays outside models/."""
 import asyncio
 import contextlib
-from collections import deque
+from collections import Counter, deque
+from email.utils import parsedate_to_datetime
 import hashlib
 import ipaddress
 from aiohttp.resolver import ThreadedResolver
@@ -16,6 +17,7 @@ from urllib.parse import quote, unquote, urljoin, urlsplit
 import aiohttp
 
 import direct_stage
+from default_route import AUTO_PROMPT_ASSET_IDS, AUTO_PROMPT_READY_FILE, DEFAULT_ASSET_IDS, MILA_PATH, READY_FILE
 
 MANIFEST = Path("/usr/local/share/runpod/assets.lock.json")
 
@@ -25,6 +27,9 @@ INTERVAL = 5
 RETRIES = 9
 CHUNK = 256 * 1024
 DIRECT_STAGE_MIN = 4_000_000_000
+MODEL_CONNECTION_CEILING = 96
+MAX_FILE_RANGES = 12
+PRIORITY_ASSETS = frozenset({"raw", "klein", "kclip", "fclip"}) | AUTO_PROMPT_ASSET_IDS
 
 class PublicResolver(ThreadedResolver):
     async def resolve(self, host, port=0, family=0):
@@ -51,22 +56,37 @@ def check_url(url):
 def pieces(n):
     return 1 + (n > 400_000_000) + (n > 1_000_000_000) + (n > 8_000_000_000)
 
+
+def limit_ranges(count, size, cap):
+    if cap:
+        if cap not in {str(value) for value in range(1, MAX_FILE_RANGES + 1)}:
+            raise InstallIssue(f"MODEL_STREAMS_PER_LARGE_FILE must be 1 through {MAX_FILE_RANGES}")
+        count = min(count, max(2 if size > 400_000_000 else 1, int(cap)))
+    return count
+
+
 def range_count(size, destination, cap):
     count = pieces(size)
     if destination.startswith("vae/") and 64 * 1024**2 <= size <= 400_000_000:
         count = 3
     if count > 1:
         count *= 2
-    if cap:
-        if cap not in "12345678" or len(cap) != 1:
-            raise InstallIssue("MODEL_STREAMS_PER_LARGE_FILE must be 1 through 8")
-        count = min(count, max(2 if size > 400_000_000 else 1, int(cap)))
-    return count
+    return limit_ranges(count, size, cap)
+
+
+def planned_range_count(asset, size, configured_cap):
+    if "parallel_ranges" in asset:
+        count = asset["parallel_ranges"]
+        if type(count) is not int or not 1 <= count <= MAX_FILE_RANGES:
+            raise InstallIssue(f"Invalid parallel_ranges for {asset['destination']}")
+        return limit_ranges(count, size, configured_cap)
+    count = range_count(size, asset["destination"], configured_cap)
+    return min(count, asset.get("max_parallel_ranges", count))
 
 
 def staging_layout(lockdir, digest, size, requested):
     prefix = f"{digest}-{size}-"
-    for count in dict.fromkeys((requested, *range(8, 0, -1))):
+    for count in dict.fromkeys((requested, *range(MAX_FILE_RANGES, 0, -1))):
         stage = lockdir / f"{prefix}{count}"
         direct = any((stage / "direct-stage").glob("range-*.cursor"))
         pieces_exist = any(piece.is_file() and piece.stat().st_size
@@ -81,6 +101,103 @@ def staging_layout(lockdir, digest, size, requested):
 def log(msg):
     print(msg, flush=True)
 
+
+def mark_verified(path):
+    pending = path.with_suffix(".tmp")
+    pending.write_text("verified\n", encoding="ascii")
+    pending.replace(path)
+
+
+class RangeScheduler:
+    """Allocate extra HTTP requests by file without interrupting active ranges."""
+
+    def __init__(self, capacity, priority, grace=3.0):
+        self.capacity = capacity
+        self.priority = frozenset(priority)
+        self.unseen = set(priority)
+        self.grace_end = time.monotonic() + grace
+        self.active = Counter()
+        self.pending = {}
+        self.changed = asyncio.Condition()
+
+    def _next(self, grace_remaining):
+        active = self.active.total()
+        if active >= self.capacity:
+            return None
+        for model in self.pending:
+            if model in self.priority and self.active[model] < 3:
+                return model
+        reserved = min(self.capacity - 1, 3 * len(self.unseen)) if grace_remaining > 0 else 0
+        if active < self.capacity - reserved:
+            return next(iter(self.pending), None)
+        return None
+
+    @contextlib.asynccontextmanager
+    async def slot(self, model):
+        ticket = object()
+        async with self.changed:
+            self.unseen.discard(model)
+            queue = self.pending.setdefault(model, deque())
+            queue.append(ticket)
+            self.changed.notify_all()
+            try:
+                while True:
+                    grace = self.grace_end - time.monotonic()
+                    if queue[0] is ticket and self._next(grace) == model:
+                        break
+                    if grace > 0:
+                        with contextlib.suppress(TimeoutError):
+                            async with asyncio.timeout(grace):
+                                await self.changed.wait()
+                    else:
+                        await self.changed.wait()
+            finally:
+                queue.remove(ticket)
+                self.pending.pop(model)
+                if queue:
+                    self.pending[model] = queue
+                self.changed.notify_all()
+            self.active[model] += 1
+        try:
+            yield
+        finally:
+            async with self.changed:
+                self.active[model] -= 1
+                self.changed.notify_all()
+
+
+class SourceBusy(OSError):
+    def __init__(self, status, until):
+        super().__init__(f"HTTP {status}: source cooling down")
+        self.until = until
+
+
+def retry_delay(value):
+    if value and value.isascii() and value.isdecimal() and len(value) <= 10:
+        return float(value)
+    try:
+        return max(0.0, parsedate_to_datetime(value).timestamp() - time.time())
+    except (TypeError, ValueError, OverflowError, OSError, AttributeError):
+        return 2.0
+
+
+def connection_trace():
+    trace = aiohttp.TraceConfig()
+
+    async def queued(_session, context, _params):
+        if context.trace_request_ctx is not None:
+            context.trace_request_ctx["connector_start"] = time.monotonic()
+
+    async def admitted(_session, context, _params):
+        timing = context.trace_request_ctx
+        if timing is not None and "connector_start" in timing:
+            timing["connector_wait"] += time.monotonic() - timing.pop("connector_start")
+
+    trace.on_connection_queued_start.append(queued)
+    trace.on_connection_queued_end.append(admitted)
+    return trace
+
+
 class CivitaiUnauthorized(OSError):
     """The Civitai download origin rejected this credential."""
 
@@ -91,21 +208,27 @@ def headers_for(url):
     return {'Authorization':'Bearer '+token} if token else {}
 
 @contextlib.asynccontextmanager
-async def response(client, url, start, end, validator=None, *, anonymous=False):
+async def response(client, url, start, end, validator=None, *, anonymous=False, cooldowns=None, timing=None):
+    source_url = url
     origin = urlsplit(url).netloc
+    cooldowns = {} if cooldowns is None else cooldowns
     for _ in range(9):
+        endpoint = urlsplit(url).netloc
+        until = max(cooldowns.get(endpoint, 0.0), cooldowns.get(source_url, 0.0))
+        if until > time.monotonic():
+            raise SourceBusy(429, until)
         if isinstance(getattr(getattr(client, "connector", None), "_resolver", None), PublicResolver):
             check_url(url)
         if urlsplit(url).scheme != 'https' and not (client is not None and urlsplit(url).hostname=='127.0.0.1'):
             raise ValueError('HTTPS source required')
-        async with client.get(url,headers={**(headers_for(url) if not anonymous and urlsplit(url).netloc == origin else {}),**({'If-Range':validator} if validator else {}),'Range':f'bytes={start}-{end}','Accept-Encoding':'identity'},allow_redirects=False) as r:
+        async with client.get(url,headers={**(headers_for(url) if not anonymous and urlsplit(url).netloc == origin else {}),**({'If-Range':validator} if validator else {}),'Range':f'bytes={start}-{end}','Accept-Encoding':'identity'},allow_redirects=False,trace_request_ctx=timing) as r:
             if r.status in (301,302,303,307,308):
                 url=urljoin(url,r.headers['Location'])
                 continue
             if r.status in (429,503):
-                delay=r.headers.get('Retry-After','1')
-                r.release()
-                await asyncio.sleep(min(30,int(delay)) if delay.isdigit() else 2)
+                until = time.monotonic() + retry_delay(r.headers.get("Retry-After", "1"))
+                cooldowns[endpoint] = cooldowns[source_url] = max(cooldowns.get(endpoint, 0.0), until)
+                raise SourceBusy(r.status, cooldowns[endpoint])
             if r.status==401 and urlsplit(url).netloc in ('civitai.com','civitai.red'):
                 raise CivitaiUnauthorized('HTTP 401: check CIVITAI_TOKEN secret binding and access to the requested file ID')
             if r.status!=206 or r.headers.get('Content-Encoding','identity')!='identity':
@@ -172,28 +295,41 @@ def sync_piece(target):
         os.fsync(written.fileno())
 
 
-async def move_piece(client, a, target, start, end, index, sources, offsets, checkpoint=None, extra_slots=None, first_payload=None):
+async def move_piece(client, a, target, start, end, index, sources, offsets, checkpoint=None, extra_slots=None, first_payload=None, cooldowns=None):
     if checkpoint is None:
         received = target.stat().st_size if target.exists() else 0
     else:
         received = direct_stage.read_cursor(checkpoint, end-start+1)
+    cooldowns = {} if cooldowns is None else cooldowns
     durable = received
     if received>end-start+1:raise ValueError('Oversize retained piece')
     offsets[index]=received
     for attempt in range(RETRIES):
-        source = sources[attempt % len(sources)]
         if start+received>end:return
+        offset = attempt % len(sources)
+        ordered = sources[offset:] + sources[:offset]
+        now = time.monotonic()
+        ready_at = {url: max(cooldowns.get(url, 0.0), cooldowns.get(urlsplit(url).netloc, 0.0))
+                    for url in ordered}
+        source = next((url for url in ordered if ready_at[url] <= now), None)
+        if source is None:
+            source = min(ordered, key=ready_at.__getitem__)
+            await asyncio.sleep(max(0.0, ready_at[source] - now))
         cursor=start+received
         try:
-            slot = extra_slots if index and extra_slots is not None else contextlib.nullcontext()
+            slot = contextlib.nullcontext()
+            if index and extra_slots is not None:
+                slot = (extra_slots.slot(a.get("id", a["destination"]))
+                        if isinstance(extra_slots, RangeScheduler) else extra_slots)
             queued_at = time.monotonic()
+            timing = {"connector_wait": 0.0} if first_payload is not None else None
 
             async with contextlib.AsyncExitStack() as transfer:
                 await transfer.enter_async_context(slot)
                 admitted_at = time.monotonic()
                 r = await transfer.enter_async_context(response(
                     client, source, cursor, end, a.get("_etags", {}).get(source),
-                    anonymous=source in a.get("anonymous_urls", ())))
+                    anonymous=source in a.get("anonymous_urls", ()), cooldowns=cooldowns, timing=timing))
                 tag=a.get("_etags",{}).get(source)
                 if tag and r.headers.get("ETag")!=tag:raise OSError("source validator changed")
                 expected=f"bytes {cursor}-{end}/{a['bytes']}"
@@ -212,7 +348,8 @@ async def move_piece(client, a, target, start, end, index, sources, offsets, che
                                     block=read.result()
                                     if not block:raise OSError('early EOF')
                                     if first_payload is not None and first_payload[index] is None:
-                                        first_payload[index] = (admitted_at - queued_at, time.monotonic() - admitted_at)
+                                        first_payload[index] = (admitted_at - queued_at, timing["connector_wait"],
+                                                                time.monotonic() - admitted_at)
                                     if checkpoint:
                                         direct_stage.write_at(out, start+received, block)
                                         n = len(block)
@@ -248,10 +385,11 @@ async def move_piece(client, a, target, start, end, index, sources, offsets, che
                 await direct_stage.finish_disk_operation(
                     direct_stage.checkpoint_range, target, checkpoint, received)
                 durable = received
-            reason = str(exc) if isinstance(exc, TimeoutError) and str(exc).startswith("slow over ") else type(exc).__name__
+            reason = str(exc) if isinstance(exc, SourceBusy) or (isinstance(exc, TimeoutError) and str(exc).startswith("slow over ")) else type(exc).__name__
             next_host = urlsplit(sources[(attempt+1) % len(sources)]).hostname
             log(f"{Path(a['destination']).name} piece {index+1} reconnect at {start+received} via {next_host} ({reason}); retaining bytes")
-            if attempt+1<RETRIES:await asyncio.sleep(min(5,attempt)+random.random()/4)
+            if attempt+1 < RETRIES:
+                await asyncio.sleep(min(5,attempt) + random.random()/4)
         else:
             if checkpoint:
                 if received > durable:
@@ -272,7 +410,7 @@ def verify(path,a,digest=None):
     from safetensors import safe_open
     with safe_open(str(path),framework='np') as f:return bool(f.keys())
 
-async def install(client,a,root,extra_slots=None):
+async def install(client,a,root,extra_slots=None,cooldowns=None):
     import fcntl
     dest=root/'models'/a['destination']
     dest.parent.mkdir(parents=True,exist_ok=True)
@@ -280,9 +418,10 @@ async def install(client,a,root,extra_slots=None):
     lockdir.mkdir(parents=True,exist_ok=True)
     with (lockdir/'install.lock').open('ab') as lock:
         await asyncio.to_thread(fcntl.flock,lock,fcntl.LOCK_EX)
-        await locked(client,a,dest,lockdir,extra_slots)
+        await locked(client,a,dest,lockdir,extra_slots,cooldowns)
 
-async def locked(client,a,dest,lockdir,extra_slots=None):
+async def locked(client,a,dest,lockdir,extra_slots=None,cooldowns=None):
+    cooldowns = {} if cooldowns is None else cooldowns
     tic=time.monotonic()
     offsets=[]
     size=a.get('bytes')
@@ -309,24 +448,36 @@ async def locked(client,a,dest,lockdir,extra_slots=None):
             log('Cached and verified '+dest.name);return
         sources=[]
         primary_token = a.get('primary_token')
-        for index, url in enumerate(a['urls']):
+        pending_probes = deque(enumerate(a['urls']))
+        deferred_probes = {}
+        repeat_probes = True
+        while pending_probes:
+            index, url = pending_probes.popleft()
+            if not repeat_probes:
+                await asyncio.sleep(max(0.0, deferred_probes[index, url] - time.monotonic()))
             if index == 0 and primary_token and not os.getenv(primary_token, '').strip():
                 log(f'{dest.name}: set {primary_token} to enable the primary source; checking any verified alternates')
                 continue
             try:
                 offset=1 if primary_token or a.get('range_check')=='requires_pod_auth' else 0
                 async with response(client, url, offset, offset,
-                                    anonymous=url in a.get("anonymous_urls", ())) as r:
+                                    anonymous=url in a.get("anonymous_urls", ()), cooldowns=cooldowns) as r:
                     m=re.fullmatch(rf'bytes {offset}-{offset}/(\d+)',r.headers.get('Content-Range',''))
-                    if not m or (size and int(m[1])!=size) or await r.content.readexactly(1)==b'':continue
-                    size=int(m[1]);sources.append(url)
-                    tag=r.headers.get('ETag','')
-                    if tag.startswith('"') and tag.endswith('"'):
-                        a.setdefault('_etags',{})[url]=tag
+                    if m and (not size or int(m[1]) == size) and await r.content.readexactly(1):
+                        size = int(m[1])
+                        sources.append(url)
+                        tag = r.headers.get('ETag','')
+                        if tag.startswith('"') and tag.endswith('"'):
+                            a.setdefault('_etags',{})[url] = tag
             except (OSError,aiohttp.ClientError,asyncio.IncompleteReadError) as e:
-                reason=str(e) if type(e) in (OSError,CivitaiUnauthorized) else type(e).__name__
+                if isinstance(e, SourceBusy):
+                    deferred_probes[index, url] = e.until
+                reason=str(e) if type(e) in (OSError,CivitaiUnauthorized,SourceBusy) else type(e).__name__
                 log(f'{dest.name}: range probe at {urlsplit(url).hostname} failed ({reason})')
-                continue
+            if not pending_probes and not sources and repeat_probes and deferred_probes:
+                repeat_probes = False
+                for probe, until in sorted(deferred_probes.items(), key=lambda item: item[1]):
+                    pending_probes.append(probe)
         if not sources:
             if a.get("gated") and primary_token == "HF_TOKEN":
                 raise InstallIssue(
@@ -341,7 +492,7 @@ async def locked(client,a,dest,lockdir,extra_slots=None):
         a['bytes']=size
         if discovered_size and await asyncio.to_thread(verify,dest,a):
             log('Cached and verified '+dest.name);return
-        requested = range_count(size, a["destination"], os.getenv("MODEL_STREAMS_PER_LARGE_FILE"))
+        requested = planned_range_count(a, size, os.getenv("MODEL_STREAMS_PER_LARGE_FILE"))
         stage, count, has_direct_resume = staging_layout(lockdir, a["sha256"], size, requested)
         if count != requested:
             log(f"{dest.name}: resuming existing {count}-piece layout (new transfers use {requested})")
@@ -369,7 +520,7 @@ async def locked(client,a,dest,lockdir,extra_slots=None):
             cursors = [None]*count
         first_payload = [None] * count if size >= DIRECT_STAGE_MIN else None
         jobs = [move_piece(client, a, partial if use_direct else part, size*i//count,
-                           size*(i+1)//count-1, i, sources, offsets, cursors[i], extra_slots, first_payload)
+                           size*(i+1)//count-1, i, sources, offsets, cursors[i], extra_slots, first_payload, cooldowns)
                 for i, part in enumerate(parts)]
         statuses=await asyncio.gather(*jobs,return_exceptions=True)
         errors=[s for s in statuses if isinstance(s,Exception)]
@@ -378,9 +529,10 @@ async def locked(client,a,dest,lockdir,extra_slots=None):
         if first_payload:
             seen = [sample for sample in first_payload if sample is not None]
             if seen:
-                queue, request = map(max, zip(*seen))
+                queue, connector_wait, request = map(max, zip(*seen))
                 log(f"{dest.name}: first payload on {len(seen)}/{count} ranges, "
-                    f"max slot wait {queue:.2f}s, max admitted-to-first-byte {request:.2f}s")
+                    f"max slot wait {queue:.2f}s, max connector wait {connector_wait:.2f}s, "
+                    f"max admitted-to-first-byte {request:.2f}s")
         if use_direct:
             for i, cursor in enumerate(cursors):
                 length = size*(i+1)//count - size*i//count
@@ -469,28 +621,43 @@ async def main():
         check_url(os.environ["CHARACTER_LORA_URL"].strip())
     count = len(assets)+int(enabled)
     workers = setting("MODEL_DOWNLOAD_WORKERS",max(1,count),32)
-    maximum = setting("MODEL_MAX_CONNECTIONS",64,96)
+    cap = os.getenv("MODEL_STREAMS_PER_LARGE_FILE")
+    fixed_ranges = sum(planned_range_count(asset, asset["bytes"], cap) for asset in assets)
+    character_budget = MODEL_CONNECTION_CEILING - fixed_ranges
+    if character_budget < int(enabled):
+        raise InstallIssue("The model range plan exceeds 96 connections. Review the asset manifest or lower MODEL_STREAMS_PER_LARGE_FILE")
+    maximum = setting("MODEL_MAX_CONNECTIONS", MODEL_CONNECTION_CEILING, MODEL_CONNECTION_CEILING)
     per_origin = setting("MODEL_MAX_CONNECTIONS_PER_ORIGIN",maximum,maximum)
     timeout = setting("MODEL_TRANSFER_TIMEOUT",3600,86400)
     slots = asyncio.Semaphore(workers)
     # Reserve room for the first range or source probes of other files.
     # The connector still enforces the hard global and per-host socket limits.
-    extra_slots = asyncio.Semaphore(maximum - min(count, workers, maximum // 2))
+    extra_slots = RangeScheduler(
+        maximum - min(count, workers, maximum // 2),
+        {asset.get("id") for asset in assets} & PRIORITY_ASSETS,
+    )
+    cooldowns = {}
     resolver = PublicResolver()
     connector = aiohttp.TCPConnector(limit=maximum,limit_per_host=per_origin,resolver=resolver,force_close=True)
     async with aiohttp.ClientSession(connector=connector, cookie_jar=aiohttp.DummyCookieJar(),
-            timeout=aiohttp.ClientTimeout(total=None,sock_connect=10,sock_read=15),auto_decompress=False) as client:
+            timeout=aiohttp.ClientTimeout(total=None,sock_connect=10,sock_read=15),auto_decompress=False,trace_configs=[connection_trace()]) as client:
         async def task(asset):
             label = asset["destination"] if asset else "character"
             try:
                 async with slots:
                     row = asset if asset else await character(client)
+                    if asset is None:
+                        row["max_parallel_ranges"] = min(2, character_budget)
+                        if row["bytes"]:
+                            planned = planned_range_count(row, row["bytes"], cap)
+                            log(f"Range plan with character: {fixed_ranges + planned}/{MODEL_CONNECTION_CEILING} "
+                                f"fresh ranges ({planned} character)")
                     if asset is None and row["destination"] in fixed:
                         if row["sha256"] != fixed[row["destination"]]:
                             raise InstallIssue("The optional character conflicts with a fixed model filename. Use CHARACTER_LORA_FILENAME to give the optional character a unique name")
                         log(f"{Path(row['destination']).name}: already scheduled as a fixed model")
                     else:
-                        await install(client,row,root,extra_slots)
+                        await install(client,row,root,extra_slots,cooldowns)
                     if asset is None:
                         state = root/".model-staging/character-selection.json"
                         temporary = state.with_suffix(".tmp")
@@ -502,8 +669,43 @@ async def main():
                 log(f"FAILED {label}: {reason}. See preceding transfer diagnostics.")
                 return False
         log(f"Enabled files: {count}; workers: {workers}; sockets: {maximum} total, {per_origin} per host")
+        log(f"Fixed range plan: {fixed_ranges}/{MODEL_CONNECTION_CEILING} fresh ranges"
+            + (f"; up to {min(2, character_budget)} for the character" if enabled else ""))
+        foreground = [asset for asset in assets if asset.get("id") in DEFAULT_ASSET_IDS]
+        prompting = [asset for asset in assets if asset.get("id") in AUTO_PROMPT_ASSET_IDS]
+        background = [asset for asset in assets if asset.get("id") not in DEFAULT_ASSET_IDS | AUTO_PROMPT_ASSET_IDS]
+        # Let cheap optional files use idle capacity while protecting the default route
+        # from the large, disabled branches.
+        light = [asset for asset in background if asset["bytes"] <= 400_000_000]
+        heavy = [asset for asset in background if asset["bytes"] > 400_000_000]
+        log(f"Model order: {len(foreground) + int(enabled)} default-route files and {len(prompting)} auto-prompt files first, "
+            f"{len(light)} light optional files, "
+            f"{len(heavy)} large optional files deferred")
         async with asyncio.timeout(timeout):
-            results = await asyncio.gather(*(task(row) for row in assets), *([task(None)] if enabled else []))
+            async with asyncio.TaskGroup() as group:
+                prompting_jobs = [group.create_task(task(asset)) for asset in prompting]
+                early_jobs = ([group.create_task(task(None))] if enabled else [])
+                early_jobs.extend(group.create_task(task(asset)) for asset in foreground)
+                light_jobs = [group.create_task(task(asset)) for asset in light]
+
+                async def finish_prompting():
+                    completed = await asyncio.gather(*prompting_jobs)
+                    if all(completed) and {asset["id"] for asset in prompting} == AUTO_PROMPT_ASSET_IDS:
+                        mark_verified(AUTO_PROMPT_READY_FILE)
+                        log("Local Qwen auto-prompting weights verified")
+                    return completed
+
+                prompt_result = group.create_task(finish_prompting())
+                early_results = await asyncio.gather(*early_jobs)
+                if (enabled and all(early_results) and
+                        {asset["id"] for asset in foreground} == DEFAULT_ASSET_IDS):
+                    selected = json.loads((root/".model-staging/character-selection.json").read_text())
+                    if selected == MILA_PATH:
+                        mark_verified(READY_FILE)
+                        log("Default-route weights verified")
+                prompting_results = await prompt_result
+                heavy_results = await asyncio.gather(*(task(asset) for asset in heavy))
+            results = [*early_results, *prompting_results, *heavy_results, *(job.result() for job in light_jobs)]
         if not all(results):
             raise SystemExit("Model installation incomplete")
     log("All configured weights verified")

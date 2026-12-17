@@ -10,6 +10,8 @@ import sys
 import time
 from urllib.request import Request, urlopen
 
+from default_route import AUTO_PROMPT_ASSET_IDS, AUTO_PROMPT_READY_FILE, DEFAULT_ASSET_IDS, FULL_STATUS, MILA_PATH, READY_FILE
+
 ROOT = Path("/opt/ComfyUI")
 SHARE = Path("/usr/local/share/runpod")
 HERE = Path(__file__).parent
@@ -106,12 +108,15 @@ def discovered(info, assets):
     }
     for row in assets:
         folder, name = row["destination"].split("/", 1)
-        if folder not in loaders:
+        loader = loaders.get(folder)
+        if row.get("id") == "gguf":
+            loader = ("PromptGenOptions", "model")
+        if loader is None:
             # These assets use node-owned paths instead of ComfyUI combo lists.
             if not (ROOT/"models"/row["destination"]).is_file():
                 return False
             continue
-        cls, field = loaders[folder]
+        cls, field = loader
         options = info[cls]["input"]["required"][field]
         selections = options[0] if isinstance(options[0], list) else options[1]["options"]
         if name not in {choice.replace(chr(92), "/") for choice in selections}:
@@ -127,6 +132,9 @@ def serve(cpu=False, fixtures=False):
     cfg = gateway_config(comfy)
     app_env = {k:v for k,v in os.environ.items()
                if k not in ("HF_TOKEN", "CIVITAI_TOKEN", "CHARACTER_LORA_URL", "JUPYTER_PASSWORD", "COMFYUI_PASSWORD")}
+    app_env.pop("BEYONDREALITY_CI_VALIDATE", None)
+    if fixtures:
+        app_env["BEYONDREALITY_CI_VALIDATE"] = "1"
     model_env = {k:v for k,v in os.environ.items() if k not in ("JUPYTER_PASSWORD", "COMFYUI_PASSWORD")}
     commands = [
         ("comfy", [sys.executable, "main.py", "--listen", "127.0.0.1", "--port", "8189", *(["--cpu"] if cpu else [])], app_env),
@@ -142,12 +150,17 @@ def serve(cpu=False, fixtures=False):
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, stop)
     processes = {}
-    state = Path("/run/beyondreality-status.json")
+    state = FULL_STATUS
+    state.unlink(missing_ok=True)
+    READY_FILE.unlink(missing_ok=True)
+    AUTO_PROMPT_READY_FILE.unlink(missing_ok=True)
     started = time.monotonic()
     assets = json.loads((SHARE/"assets.lock.json").read_text())
     if not fixtures:
         from setup_models import enabled_assets
         assets = enabled_assets(assets, os.environ)
+    default_assets = [a for a in assets if a.get("id") in DEFAULT_ASSET_IDS] + [{"destination":MILA_PATH}]
+    prompt_assets = [a for a in assets if a.get("id") in AUTO_PROMPT_ASSET_IDS]
     model_status = "fixtures" if fixtures else "running"
     previous = None
     print("Starting ComfyUI on port 8188 and token-protected JupyterLab on port 8888.", flush=True)
@@ -164,10 +177,15 @@ def serve(cpu=False, fixtures=False):
                 del processes[key]
                 model_status = "verified" if code == 0 else "failed"
                 if code:
-                    print("WORKFLOW INCOMPLETE: model installer failed. Both web services stay available.", flush=True)
+                    if READY_FILE.is_file() and AUTO_PROMPT_READY_FILE.is_file():
+                        print("OPTIONAL WEIGHTS INCOMPLETE: the default-route weights are verified.", flush=True)
+                    elif READY_FILE.is_file():
+                        print("AUTO-PROMPT WEIGHTS INCOMPLETE: the manual workflow is available.", flush=True)
+                    else:
+                        print("WORKFLOW INCOMPLETE: model installer failed. Both web services stay available.", flush=True)
                 else:
                     print(f"All models verified at process +{time.monotonic()-started:.1f}s", flush=True)
-            c_ready = j_ready = choices = False
+            c_ready = j_ready = choices = default_choices = prompt_choices = False
             try:
                 # Wait for the backend listener before asking the gateway to proxy the health probe.
                 with socket.create_connection(("127.0.0.1", 8189), timeout=0.5):
@@ -180,7 +198,11 @@ def serve(cpu=False, fixtures=False):
                     if os.getenv("CHARACTER_LORA_URL") and model_status == "verified":
                         name = json.loads((ROOT/".model-staging/character-selection.json").read_text())
                         configured.append({"destination":name})
-                    choices = c_ready and discovered(info,configured + [{"destination":"loras/mila-volkov.safetensors"}])
+                    choices = c_ready and discovered(info, configured + [{"destination":MILA_PATH}])
+                    if not fixtures and c_ready and READY_FILE.is_file():
+                        default_choices = discovered(info, default_assets)
+                    if not fixtures and c_ready and AUTO_PROMPT_READY_FILE.is_file():
+                        prompt_choices = discovered(info, prompt_assets)
             except (OSError, ValueError, KeyError):
                 pass
             try:
@@ -189,6 +211,8 @@ def serve(cpu=False, fixtures=False):
             except (OSError, ValueError):
                 pass
             status = dict(comfy=c_ready,jupyter=j_ready,models=model_status,choices=choices,
+                          default_ready=c_ready and j_ready and default_choices,
+                          auto_prompt_ready=c_ready and prompt_choices,
                           local_ready=c_ready and j_ready and choices and model_status=="verified")
             if status != previous:
                 tmp = state.with_suffix(".tmp")
@@ -197,13 +221,19 @@ def serve(cpu=False, fixtures=False):
                 for key,label in (("comfy","ComfyUI"),("jupyter","JupyterLab")):
                     if status[key] and not (previous or {}).get(key):
                         print(f"{label} locally reachable at process +{time.monotonic()-started:.1f}s", flush=True)
-                if status["local_ready"]:
+                if status["default_ready"] and not (previous or {}).get("default_ready"):
+                    print("=== DEFAULT WORKFLOW READY (manual prompting) ===", flush=True)
+                if status["auto_prompt_ready"] and not (previous or {}).get("auto_prompt_ready"):
+                    print("=== AUTO PROMPT MODELS READY (local Qwen and vision projector) ===", flush=True)
+                if status["local_ready"] and not (previous or {}).get("local_ready"):
                     print("Both services and verified model choices are locally ready. Open ports 8188 and 8888 in RunPod Connect.", flush=True)
                     print("=== TEMPLATE READY (inside Pod) ===", flush=True)
                 previous = status
             time.sleep(2)
     finally:
         state.unlink(missing_ok=True)
+        READY_FILE.unlink(missing_ok=True)
+        AUTO_PROMPT_READY_FILE.unlink(missing_ok=True)
         for sig in (signal.SIGTERM, signal.SIGKILL):
             for proc in processes.values():
                 try:

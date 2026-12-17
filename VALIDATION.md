@@ -5,7 +5,7 @@
 | Workflow hash and structure | PASS. Exact input bytes match. 176 nodes, six subgraphs and 337 links. |
 | Pack sources | PASS (archive identities). Verified SHA-256 for 21 pinned public archives. Local AIO pack is copied from the supplied GitHub mirror. |
 | Fixed models | 28 entries have byte counts and hashes. Public HF sources were probed with a nonzero byte range. The BFL primary is gated. The pinned same-SHA-256 FLUX fallback passed anonymous range checks. Authorized Civitai downloads still depend on file access. |
-| Transfer regression tests | PASS. 35 tests including private HF character selection, disjoint multipart ranges, exact-byte retry, retry and restart behavior, and same-hash fallback. |
+| Transfer regression tests | PASS. 41 tests including private HF character selection, disjoint multipart ranges, exact-byte retry, retry and restart behavior, and same-hash fallback. |
 | Release-gate tests | PASS. 9 tests covering current-run evidence, failed or stale reports, native gateway options, caught frontend diagnostics, and browser retry rules. |
 | LiteGraph repair guard | PASS. Applied patch to an independent copy of the original pinned chunk and verified patched SHA-256. Confirmed duplicate application rejects the modified source. |
 | Package static checks | PASS. Python compilation, four runtime copies, gzip export settings, Docker mount paths and GitHub Actions lint. |
@@ -53,3 +53,31 @@ The revised Linux image and live cold-start timings remain unverified. Compare a
 The workflow bytes, model lock, model identities, pinned runtime dependencies, browser gate, ports and container-local storage contract match the doubled-range baseline. The builder installs packages with the original two constrained resolver checks and applies the frontend fix before recording the completed venv. The published production path copies the verified four-way environment and final ComfyUI tree, excluding the intermediate dependency snapshots. The reassembled image runs pip check and the native provider checks before browser preflight. The transfer suite also checks first-payload timing for the one unfinished range on a resumed fixture.
 
 The existing System logs and the deployed baseline registry manifest establish where time was spent. This revision's compressed size, cold image pull, native CUDA execution and full public readiness need GitHub Actions and RunPod measurements. The five-to-six-minute goal is a test budget.
+
+## Model connection scheduler
+
+The observed RawGirl application slot wait reached 128.35 seconds. The fixture compares the legacy FIFO and the new ordering with the same occupied slot and arrival sequence. Other fixtures cover cancelled waiters, release of unused startup capacity, 429 backoff returning the extra slot, exact-range retry, and timing a real queued connection.
+
+- [Python asyncio condition](https://docs.python.org/3.12/library/asyncio-sync.html#asyncio.Condition) and [fair-queuing research](https://web.stanford.edu/class/ee384x/EE384X/papers/DRR.pdf) support admission and rotation.
+- [aiohttp tracing](https://docs.aiohttp.org/en/stable/tracing_reference.html#connection-acquiring) provides the connector-queue signals.
+- [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585.html#section-4), [Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3) and [HTTP ranges](https://www.rfc-editor.org/rfc/rfc9110.html#section-14) govern cooldown and range recovery.
+
+Linux CI and deployment timing remain external checks. No paid Pod was launched.
+
+## Previous 96-range package
+
+The previous fresh plan asked for 105 ranges with Mila. Two VAEs now use two ranges each, saving eight. The depth-control LoRA uses three, saving one. In the previous deployment they transferred in 8.0 seconds, 8.9 seconds and 34.2 seconds respectively. These changes preserve eight ranges for the six largest models, four for the small Qwen vision projector that took 79.1 seconds, and four for Mila. No model contents, authentication, or source priority changed.
+
+Local checks count all 28 fixed files and exercise the current connector and scheduler with 96 simultaneous loopback requests. They also verify that a reduced per-file cap reuses a partially completed six-range layout at the next byte. Local tests cannot establish provider limits or live RunPod startup time.
+
+## Default-route downloads and validation
+
+The current package uses 59 fresh ranges for the 17 fixed manual-route assets, two for Mila, 17 for the auto-prompting pair, six for independent small optional files and 12 for deferred large optional files. The Qwen GGUF uses 12 ranges and its projector uses five. The 96-range synthetic loopback fan-out uses the actual connector and scheduler. Dedicated transfer tests cover exact byte coverage for both Qwen layouts and exact-byte resume from a partially completed 12-range layout after lowering the cap. The four runtime partitions retain their original structure.
+
+The scheduling fixture holds both the manual route and vision projector open while checking that the Qwen pair has started and the large optional requests are deferred. It verifies that the manual milestone appears independently, that the projector is required for auto-prompt readiness, and that the later optional failure preserves both milestones.
+
+The browser preflight parks the nine optional weight files away from their original names. The pinned backend validates all four exported outputs with filename fixtures on both the manual and Qwen inspiration routes. Enabling Depth Control rejects the image outputs while its weights are missing. CI also verifies the Depth Control and ControlNet eye detailer routes with their fixtures restored. The workflow-specific hook rewires inactive prompt links because ComfyUI's queue check traverses connected lazy inputs. The selected inputs and saved JSON stay intact. [Pinned ComfyUI implementation](https://github.com/Comfy-Org/ComfyUI/blob/914894e84ba3cf23011d29307f9b5b9c28f9768b/execution.py#L1037-L1079)
+
+The validation fixture also exposed an existing ControlNet eye detailer issue. The pinned Impact Pack enumerates the scheduler-handler registry while the pinned RES4LYF adds `beta57` to the old name lists. The build registers RES4LYF's original sigma calculation in the handler registry and validates the actual `AiorbustDetailer` schema. [Pinned RES4LYF code](https://github.com/ClownsharkBatwing/RES4LYF/blob/119679d8d8d26e6db52757e705488abb6399d7d4/res4lyf.py)
+
+The Linux Docker build, CUDA inference and actual fresh Pod timing remain external checks.

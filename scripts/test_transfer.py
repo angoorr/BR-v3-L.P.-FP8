@@ -334,6 +334,32 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
                                           [(size*i//count, size*(i+1)//count-1) for i in range(count)])
                     self.assertEqual(self.dest.read_bytes(), self.raw)
 
+    async def test_qwen_and_projector_overrides_cover_exact_bytes_with_parallel_requests(self):
+        size = len(self.raw)
+        for count, direct_threshold in ((12, 1), (5, size + 1)):
+            with self.subTest(count=count), patch.object(m, "DIRECT_STAGE_MIN", direct_threshold):
+                self.dest.unlink(missing_ok=True)
+                self.log.clear()
+                self.payloads_arrived.clear()
+                self.parallel_payloads = count
+                self.asset["parallel_ranges"] = count
+                await asyncio.wait_for(self.run_transfer(), timeout=5)
+                self.assertCountEqual([(start, end) for _, start, end in self.log if end > start],
+                                      [(size*i//count, size*(i+1)//count-1) for i in range(count)])
+                self.assertEqual(self.dest.read_bytes(), self.raw)
+
+    async def test_qwen_twelve_part_stage_resumes_at_exact_byte_after_lower_cap(self):
+        self.asset["parallel_ranges"] = 12
+        self.actions = ["cut", *["ok"] * 11]
+        with patch.object(m, "DIRECT_STAGE_MIN", 1):
+            with patch.object(m, "RETRIES", 1), self.assertRaises(ExceptionGroup):
+                await self.run_transfer()
+            self.log.clear()
+            with patch.dict(os.environ, {"MODEL_STREAMS_PER_LARGE_FILE": "8"}):
+                await self.run_transfer()
+        self.assertEqual([start for _, start, end in self.log if end], [1300])
+        self.assertEqual(self.dest.read_bytes(), self.raw)
+
     async def test_legacy_direct_layout_resumes_after_count_and_mode_change(self):
         with patch.object(m, "DIRECT_STAGE_MIN", 1), patch.object(m, "pieces", return_value=4):
             self.actions = ["cut", "ok", "ok", "ok"]
@@ -355,6 +381,34 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
         retries = [(path, start) for path, start, end in self.log if end and start == 1300]
         self.assertEqual(retries, [("/b", 1300), ("/a", 1300)])
         self.assertEqual(self.dest.read_bytes(), self.raw)
+
+    async def test_retry_after_releases_the_range_slot_during_cooldown(self):
+        self.actions = ["throttled"]
+        scheduler = m.RangeScheduler(1, set())
+        cooldowns = {}
+        offsets = [0, 0]
+        target = self.root / "range"
+        start = len(self.raw)//2
+        with patch.object(m, "retry_delay", return_value=0.4):
+            active = asyncio.create_task(m.move_piece(
+                self.client, self.asset, target, start, len(self.raw)-1, 1,
+                [self.url+"/a"], offsets, extra_slots=scheduler, cooldowns=cooldowns))
+            try:
+                async with asyncio.timeout(2):
+                    while not cooldowns:
+                        await asyncio.sleep(0.001)
+                async with asyncio.timeout(0.2):
+                    async with scheduler.slot("unrelated"):
+                        self.assertFalse(active.done())
+                        self.assertEqual(len(self.log), 1)
+                await asyncio.wait_for(active, timeout=2)
+            finally:
+                if not active.done():
+                    active.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await active
+        self.assertEqual([start_at for _,start_at,_ in self.log], [start, start])
+        self.assertEqual(target.read_bytes(), self.raw[start:])
 
     async def test_first_range_has_access_while_extra_budget_is_busy(self):
         held = asyncio.Semaphore(0)
@@ -380,8 +434,21 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(m.range_count(457_000_000, "loras/mila", None), 4)
         self.assertEqual(m.range_count(13_491_923_224, "diffusion_models/raw", "3"), 3)
         self.assertEqual(m.range_count(13_491_923_224, "diffusion_models/raw", "8"), 8)
-        with self.assertRaisesRegex(m.InstallIssue, "1 through 8"):
-            m.range_count(13_491_923_224, "diffusion_models/raw", "9")
+        self.assertEqual(m.range_count(13_491_923_224, "diffusion_models/raw", "12"), 8)
+        with self.assertRaisesRegex(m.InstallIssue, "1 through 12"):
+            m.range_count(13_491_923_224, "diffusion_models/raw", "13")
+
+    async def test_smaller_vae_cap_keeps_partially_downloaded_old_layout(self):
+        self.asset["max_parallel_ranges"] = 2
+        stage = self.stage / f"{self.asset['sha256']}-{len(self.raw)}-6"
+        stage.mkdir()
+        (stage / "piece-0").write_bytes(self.raw[:1300])
+        with patch.object(m, "range_count", return_value=6):
+            await self.run_transfer()
+        payloads = [start for _, start, end in self.log if end > start]
+        self.assertCountEqual(payloads, [1300] + [len(self.raw)*i//6 for i in range(1,6)])
+        self.assertEqual(self.dest.read_bytes(), self.raw)
+        self.assertFalse(list(self.stage.glob("*-2")))
 
     async def test_direct_stage_honors_existing_legacy_pieces(self):
         stage = self.stage/(self.asset["sha256"]+"-"+str(len(self.raw))+"-3")
@@ -416,6 +483,235 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
             self.assertIn('d'*40,a['urls'][0]);self.assertEqual(m.pieces(a['bytes']),2)
             self.assertFalse(m.headers_for('https://cdn.example.test'))
             self.assertEqual(fake.get.call_args.kwargs['headers']['Authorization'],'Bearer fixture')
+class Scheduling(unittest.IsolatedAsyncioTestCase):
+    def test_project_range_budget_preserves_large_models(self):
+        lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
+        assets = json.loads(lock.read_bytes())
+        counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
+        self.assertEqual(len(counts), 28)
+        self.assertEqual(sum(counts.values()), 94)
+        self.assertEqual([counts[k] for k in ("raw", "klein", "kclip", "fclip")], [8] * 4)
+        self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
+        self.assertEqual([counts[k] for k in ("wan", "fvae", "depthlora", "mmproj")], [3, 3, 2, 5])
+        gguf = next(a for a in assets if a["id"] == "gguf")
+        self.assertEqual(m.planned_range_count(gguf, gguf["bytes"], "8"), 8)
+        character = {"destination": m.MILA_PATH, "max_parallel_ranges": min(2, 96 - sum(counts.values()))}
+        self.assertEqual(m.planned_range_count(character, 457_112_024, None), 2)
+        self.assertEqual(m.planned_range_count(character, 2_000_000_000, None), 2)
+
+    async def test_all_96_ranges_fit_real_96_connection_connector(self):
+        lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
+        assets = json.loads(lock.read_bytes())
+        counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
+        counts["mila"] = 2
+        total = sum(counts.values())
+        self.assertEqual(total, 96)
+        scheduler = m.RangeScheduler(96 - len(counts), m.PRIORITY_ASSETS)
+        received = 0
+        all_arrived = asyncio.Event()
+
+        async def handle(_request):
+            nonlocal received
+            received += 1
+            if received == total:
+                all_arrived.set()
+            await all_arrived.wait()
+            return web.Response(body=b"x")
+
+        app = web.Application()
+        app.router.add_get("/", handle)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        try:
+            site = web.TCPSite(runner,"127.0.0.1",0)
+            await site.start()
+            url = "http://127.0.0.1:" + str(site._server.sockets[0].getsockname()[1])
+            async with ClientSession(connector=m.aiohttp.TCPConnector(limit=96,limit_per_host=96)) as client:
+                async def request(model, index):
+                    async with (scheduler.slot(model) if index else contextlib.nullcontext()):
+                        async with client.get(url) as response:
+                            self.assertEqual(await response.read(), b"x")
+
+                async with asyncio.timeout(10), asyncio.TaskGroup() as group:
+                    for model,count in counts.items():
+                        for index in range(count):
+                            group.create_task(request(model,index))
+        finally:
+            all_arrived.set()
+            await runner.cleanup()
+        self.assertEqual(received, total)
+        self.assertEqual(scheduler.active.total(),0)
+
+    async def test_auto_prompt_and_default_route_start_before_large_optional_transfers(self):
+        assets = json.loads((Path(__file__).resolve().parents[1] / "manifest/assets.lock.json").read_bytes())
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        manifest = root / "assets.json"
+        manifest.write_text(json.dumps(assets), encoding="utf-8")
+        ready = root / "early-ready"
+        prompt_ready = root / "prompt-ready"
+        (root / ".model-staging").mkdir()
+        release_default = asyncio.Event()
+        release_projector = asyncio.Event()
+        release_optional = asyncio.Event()
+        entered_foreground = asyncio.Event()
+        entered_optional = asyncio.Event()
+        default_verified = asyncio.Event()
+        started = set()
+
+        async def install(_client, asset, *_args):
+            model_id = asset.get("id", "mila")
+            started.add(model_id)
+            if model_id == "raw":
+                entered_foreground.set()
+                await release_default.wait()
+            if model_id == "mmproj":
+                await release_projector.wait()
+            if model_id == "depth":
+                self.assertTrue(ready.is_file())
+                self.assertTrue(prompt_ready.is_file())
+                entered_optional.set()
+                await release_optional.wait()
+                raise m.InstallIssue("simulated optional provider denial")
+
+        character = {"destination": m.MILA_PATH, "bytes": 457_000_000, "sha256": "a" * 64}
+        mark_verified = m.mark_verified
+
+        def track_verified(path):
+            mark_verified(path)
+            if path == ready:
+                default_verified.set()
+
+        async def run_with_optional_failure():
+            with self.assertRaisesRegex(SystemExit, "Model installation incomplete"):
+                await m.main()
+
+        with (patch.dict(os.environ, {"COMFYUI_ROOT": str(root),
+                                      "CHARACTER_LORA_URL": "https://huggingface.co/a/b/resolve/main/mila-volkov.safetensors"},
+                         clear=True),
+              patch.object(m, "MANIFEST", manifest), patch.object(m, "READY_FILE", ready),
+              patch.object(m, "AUTO_PROMPT_READY_FILE", prompt_ready),
+              patch.object(m, "mark_verified", side_effect=track_verified),
+              patch.object(m, "character", return_value=character), patch.object(m, "install", side_effect=install)):
+            task = asyncio.create_task(run_with_optional_failure())
+            try:
+                await asyncio.wait_for(entered_foreground.wait(), 5)
+                self.assertFalse(ready.exists())
+                self.assertTrue({"mila", "gguf", "mmproj"} <= started)
+                self.assertTrue({"depth", "beyond"}.isdisjoint(started))
+                release_default.set()
+                await asyncio.wait_for(default_verified.wait(), 5)
+                self.assertFalse(prompt_ready.exists())
+                self.assertTrue({"depth", "beyond"}.isdisjoint(started))
+                release_projector.set()
+                await asyncio.wait_for(entered_optional.wait(), 5)
+                self.assertTrue(ready.is_file())
+                release_optional.set()
+                await task
+                self.assertTrue(ready.is_file())
+                self.assertTrue(prompt_ready.is_file())
+            finally:
+                if not task.done():
+                    task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await task
+
+    async def test_priority_jumps_busy_queue_and_regular_files_take_turns(self):
+        scheduler = m.RangeScheduler(1, {"raw"}, grace=0)
+        order = []
+
+        async def take(model, label):
+            async with scheduler.slot(model):
+                order.append(label)
+
+        async with scheduler.slot("existing"):
+            tasks = [asyncio.create_task(take(model, label)) for model, label in
+                     (("a", "a1"), ("a", "a2"), ("b", "b1"), ("raw", "raw"))]
+            await asyncio.sleep(0)
+            self.assertEqual(order, [])
+        await asyncio.wait_for(asyncio.gather(*tasks), timeout=2)
+        self.assertEqual(order, ["raw", "a1", "b1", "a2"])
+
+    async def test_legacy_fifo_leaves_late_critical_range_behind_burst(self):
+        orders = []
+        for scheduler in (asyncio.Semaphore(1), m.RangeScheduler(1, {"raw"}, grace=0)):
+            order = []
+
+            async def record(model, label):
+                slot = scheduler.slot(model) if isinstance(scheduler, m.RangeScheduler) else scheduler
+                async with slot:
+                    order.append(label)
+
+            slot = scheduler.slot("occupied") if isinstance(scheduler, m.RangeScheduler) else scheduler
+            async with slot:
+                tasks = [asyncio.create_task(record(model, label)) for model, label in
+                         (("early", 1), ("early", 2), ("early", 3), ("raw", 4))]
+                await asyncio.sleep(0)
+            await asyncio.wait_for(asyncio.gather(*tasks), timeout=2)
+            orders.append(order)
+        self.assertEqual(orders, [[1, 2, 3, 4], [4, 1, 2, 3]])
+
+    async def test_unused_grace_reserve_is_released_and_cancellation_clears_queue(self):
+        scheduler = m.RangeScheduler(2, {"raw"}, grace=0.04)
+
+        async def take(model):
+            async with scheduler.slot(model):
+                return model
+
+        async with scheduler.slot("a"):
+            blocked = asyncio.create_task(take("b"))
+            cancelled = asyncio.create_task(take("cancelled"))
+            await asyncio.sleep(0)
+            self.assertFalse(blocked.done())
+            cancelled.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await cancelled
+            self.assertEqual(await asyncio.wait_for(blocked, timeout=1), "b")
+        self.assertEqual(scheduler.active.total(), 0)
+        self.assertFalse(scheduler.pending)
+
+    def test_retry_after_seconds_and_http_date(self):
+        self.assertEqual(m.retry_delay("60"), 60)
+        with patch.object(m.time, "time", return_value=0):
+            self.assertEqual(m.retry_delay("Thu, 01 Jan 1970 00:01:00 GMT"), 60)
+
+    async def test_connector_trace_reports_actual_wait(self):
+        entered = asyncio.Event()
+        release = asyncio.Event()
+
+        async def handle(_request):
+            entered.set()
+            await release.wait()
+            return web.Response(body=b"x")
+
+        app = web.Application()
+        app.router.add_get("/", handle)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        try:
+            site = web.TCPSite(runner,"127.0.0.1",0)
+            await site.start()
+            url = "http://127.0.0.1:" + str(site._server.sockets[0].getsockname()[1])
+            async with ClientSession(connector=m.aiohttp.TCPConnector(limit=1),
+                                     trace_configs=[m.connection_trace()]) as client:
+                first = asyncio.create_task(client.get(url))
+                await asyncio.wait_for(entered.wait(), timeout=2)
+                timing = {"connector_wait": 0.0}
+                second = asyncio.create_task(client.get(url, trace_request_ctx=timing))
+                try:
+                    await asyncio.sleep(0.02)
+                    self.assertIn("connector_start", timing)
+                finally:
+                    release.set()
+                    for response in await asyncio.wait_for(asyncio.gather(first, second), timeout=2):
+                        response.release()
+                self.assertGreater(timing["connector_wait"], 0)
+        finally:
+            release.set()
+            await runner.cleanup()
+
+
 class StartupRecovery(unittest.IsolatedAsyncioTestCase):
     async def test_disabled_character(self):
         from unittest.mock import MagicMock

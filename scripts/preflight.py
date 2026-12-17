@@ -1,5 +1,6 @@
 """Run isolated CPU preflight. Only a complete successful result permits production."""
 import base64
+from copy import deepcopy
 import hashlib
 from importlib.metadata import distribution
 import json
@@ -461,6 +462,49 @@ def missing_node_schemas(info, nodes):
     return sorted(required-info.keys())
 
 
+def verify_early_route(root, assets, original, compiled, send, compile_early):
+    from default_route import AUTO_PROMPT_ASSET_IDS, DEFAULT_ASSET_IDS
+
+    payload = {"prompt": compiled, "extra_data": {"extra_pnginfo": {"workflow": original}}}
+    expected = {"22", "1255", "1283", "1294"}
+    depth = deepcopy(payload)
+    depth["prompt"]["1319"]["inputs"]["value"] = True
+    auto = deepcopy(payload)
+    auto["prompt"]["1295"]["inputs"]["value"] = True
+    auto["prompt"]["1296"]["inputs"]["value"] = True
+    first_phase = DEFAULT_ASSET_IDS | AUTO_PROMPT_ASSET_IDS
+    hidden = []
+    try:
+        for asset in assets:
+            if asset["id"] not in first_phase:
+                path = root / "models" / asset["destination"]
+                parked = path.with_name(path.name + ".ci-disabled")
+                path.rename(parked)
+                hidden.append((path, parked))
+        # A normal compiled graph still points at inactive lazy branches during validation.
+        assert "22" not in send({**payload, "use_hook": False})["outputs"]
+        early = compile_early()
+        ready = send({"prompt": early["output"], "extra_data": {"extra_pnginfo": {"workflow": early["workflow"]}}})
+        assert ready["valid"] and expected <= set(ready["outputs"]), ready["errors"]
+        auto_ready = send(auto)
+        assert auto_ready["valid"] and expected <= set(auto_ready["outputs"]), auto_ready["errors"]
+        # An active depth branch still validates its own loader and refuses missing depth weights.
+        missing_depth = send(depth)
+        assert "22" not in missing_depth["outputs"] and "114" in missing_depth["errors"], missing_depth
+    finally:
+        for path, parked in hidden:
+            parked.rename(path)
+    restored = send(depth)
+    assert restored["valid"] and expected <= set(restored["outputs"]), restored["errors"]
+    eye_detailer = deepcopy(depth)
+    eye_detailer["prompt"]["1317"]["inputs"]["value"] = True
+    restored_eye = send(eye_detailer)
+    assert restored_eye["valid"] and expected <= set(restored_eye["outputs"]), restored_eye["errors"]
+    return {"optional_files_hidden": len(hidden), "default_outputs": sorted(ready["outputs"]),
+            "auto_prompt_outputs": sorted(auto_ready["outputs"]),
+            "depth_requires_weights": True, "restored_depth_and_eye_validate": True}
+
+
 def run():
     global stage, comfy
     from playwright.sync_api import sync_playwright
@@ -510,6 +554,7 @@ def run():
         stage="model discovery and scheduler schemas"
         assert discovered(data,assets)
         assert "beta57" in data["KSampler"]["input"]["required"]["scheduler"][0], "Missing RES4LYF beta57 scheduler"
+        assert "beta57" in data["AiorbustDetailer"]["input"]["required"]["scheduler"][0], "Impact Pack cannot see beta57"
         sampler_options=data["KSamplerSelect"]["input"]["required"]["sampler_name"]
         sampler_values=sampler_options[0] if isinstance(sampler_options[0],list) else sampler_options[1]["options"]
         assert "exp_heun_2_x0" in sampler_values, "Missing core sampler"
@@ -537,6 +582,20 @@ def run():
                 compare(workflow,second,label+"-reopened")
                 assert second["output"]==first["output"]
                 compiled[label]=first["output"]
+            stage="default route validation without optional weights"
+            def send_early_fixture(payload):
+                req = Request(URL+"/beyondreality-ci/validate", data=json.dumps(payload).encode(),
+                              headers={**auth, "Content-Type":"application/json"})
+                with urlopen(req, timeout=25) as response:
+                    return json.load(response)
+
+            def compile_early():
+                first = inspect_with_replay(browser, original, "BeyondRealityDefaultOnly")
+                compare(original, first, "BeyondRealityDefaultOnly")
+                return first
+
+            evidence["default_route"] = verify_early_route(
+                ROOT, assets, original, compiled["BeyondReality"], send_early_fixture, compile_early)
             (report/"api-smoke.json").write_text(json.dumps(compiled))
             gates["V07"]="PASS"
             browser.close()

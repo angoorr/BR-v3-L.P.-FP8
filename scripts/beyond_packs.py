@@ -28,6 +28,22 @@ def isolate_layerstyle_imports(directory):
     module.write_text(text.replace(statement+"\n","",1),encoding="utf-8")
 
 
+def register_beta57_for_impact(directory):
+    # Impact Pack reads the handler map. Expose the pinned RES4LYF implementation there.
+    module = directory / "res4lyf.py"
+    source = module.read_text(encoding="utf-8")
+    anchor = "    comfy.samplers.calculate_sigmas = calculate_sigmas_RES4LYF\n"
+    if source.count(anchor) != 1:
+        raise RuntimeError("Review RES4LYF scheduler registration on source drift")
+    handler = '''    comfy.samplers.SCHEDULER_HANDLERS.setdefault(
+        "beta57", comfy.samplers.SchedulerHandler(
+            lambda model_sampling, steps: calculate_sigmas_RES4LYF(model_sampling, "beta57", steps)
+        )
+    )
+'''
+    module.write_text(source.replace(anchor, anchor + handler), encoding="utf-8")
+
+
 def configure(root, packs):
     dependencies = {
         "blend-modes==2.2.0", "opencv-contrib-python==4.13.0.92", "onnxruntime-gpu==1.27.0", "pymatting",
@@ -38,6 +54,8 @@ def configure(root, packs):
     for pack in [*packs, {"name":"AIO-Bust-BeyondReality-local"}]:
         name = pack["name"]
         directory = root / name
+        if name == "RES4LYF":
+            register_beta57_for_impact(directory)
         if name in SCOPED:
             if name=="ComfyUI_LayerStyle_Advance":
                 isolate_layerstyle_imports(directory)
