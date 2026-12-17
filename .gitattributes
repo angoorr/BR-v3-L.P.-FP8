@@ -1,4 +1,4 @@
-workflows/Original.json -text
+workflows/Beyond_Reality_V3_Local_Qwen_UserFriendly.json -text
 *.py text eol=lf
 *.yml text eol=lf
 Dockerfile text eol=lf
