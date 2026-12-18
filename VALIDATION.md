@@ -1,5 +1,13 @@
 # Validation record
 
+## Reuse the published runtime layers
+
+The earlier INT8 and FP8 releases reused seven image blobs totaling 141.96 MB. The FP8 image required 5.475 GB of different compressed blobs. Its Python/CUDA and llama.cpp blobs accounted for 5.039 GB of that change. Tar samples showed changed mtimes in all five large layers, including unchanged sampled binaries. The new release path pins the runtime by registry digest so workflow changes no longer depend on rebuilding those layers reproducibly. [Layer identity and caching](https://docs.docker.com/learn/content/how-image-layers-and-the-build-cache-work/) · [Docker timestamp behavior](https://docs.docker.com/build/building/reproducible-builds/#set-build-timestamps)
+
+The original four Python/CUDA layers, their integrity checks and the existing gzip exporter settings are retained. The entire existing source workflow, the asset lock, the downloader, and runtime startup code are byte-identical to the supplied FP8 ZIP. The publishing guard compares the platform manifest's ordered digest and size pairs before promoting the candidate. It requires two additional layers for the project and evidence. Tag promotion also verifies the remote digest after the tag is created. [Buildx exporter options](https://docs.docker.com/build/exporters/image-registry/) · [Buildx image promotion](https://docs.docker.com/reference/cli/docker/buildx/imagetools/create/)
+
+Local validation passed for the original 59 tests, the two new runtime/layer tests, Actions linting, and Chromium import/export/reopen against the pinned CPU fixture. Registry-only Buildx calls verified the digest and platform output and the actual missing-tag message from GHCR. The guard rejected the historical INT8-to-FP8 layer changes using the published manifests. Treating the current FP8 image's last two layers as its release overlay measured 260,810 compressed bytes. That is a descriptor comparison, not a measurement of this package's first publish or RunPod startup. The new runtime has not been published or pulled on a Pod.
+
 ## RawGirl V2 FP8, Detailer and Qwen 3.8
 
 The attached INT8 ZIP is the baseline. The new model lock replaces the old RawGirl and Qwen pair and adds Detailer. RawGirl's primary is Civitai version 3338923, file 3286313. The Hugging Face fallback has the same published SHA-256 and exact size, 12,820,334,764 bytes. Its nonzero range probe returned HTTP 206. Anonymous Civitai access to RawGirl was denied, so the primary needs authorized access. Both Civitai domains returned an exact nonzero range for Detailer, version 3068874, file 2947586. [RawGirl V2 release](https://civarchive.com/models/2898370?modelVersionId=3338923) · [Detailer file metadata](https://civitai.com/api/v1/model-versions/3068874)

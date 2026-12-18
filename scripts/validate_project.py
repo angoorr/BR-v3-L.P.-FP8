@@ -105,7 +105,8 @@ for install in (core_install,pack_install):
     assert "-c /tmp/cuda-constraints " in install, "Core and pack installs must use the same constraints"
     assert dockerfile.index(constraint_line)<dockerfile.index(install)
 
-assembly, runtime = dockerfile.split("FROM system AS runtime", 1)
+assembly, stages_text = dockerfile.split("FROM system AS runtime-base\n", 1)
+runtime, project = stages_text.split("FROM scratch AS project-files\n", 1)
 assert assembly.count("python /tmp/patch_frontend.py") == 1
 assert assembly.index("-r /tmp/pack-requirements.txt") < assembly.index("python /tmp/patch_frontend.py")
 assert assembly.index("python /tmp/patch_frontend.py") < assembly.index("> /runtime.SHA256")
@@ -115,7 +116,9 @@ assert "COPY --from=assembled /opt/venv/ /opt/venv/" in runtime
 assert "COPY --from=assembled /opt/ComfyUI/ /opt/ComfyUI/" in runtime
 assert all(item in runtime for item in ("sha256sum --quiet", "pip check", "python /tmp/check_pack_runtime.py"))
 assert "-r /tmp/pack-requirements.txt" not in runtime
-assert "FROM runtime AS production" in runtime
-assert "COPY --from=checked /release/" in runtime
+assert "COPY --from=project-files" not in runtime
+assert "ARG RUNTIME_BASE=runtime-base" in assembly
+assert "FROM ${RUNTIME_BASE} AS runtime\nCOPY --from=project-files / /" in project
+assert "FROM runtime AS production\nCOPY --from=checked /release/" in project
 
 print("Verified friendly workflow, 180 nodes, 305 links, raw iPhone defaults and package structure.")

@@ -1,12 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM scratch AS project-files
-COPY input/ /opt/ComfyUI/input/
-COPY workflows/Beyond_Reality_V3_Local_Qwen_UserFriendly.json /opt/ComfyUI/user/default/workflows/
-COPY manifest/ /usr/local/share/runpod/
-COPY scripts/ /usr/local/lib/beyondreality/
-COPY scripts/default_route.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/default_route.py
-COPY scripts/default_route_node.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/__init__.py
-COPY scripts/jupyter_entry.py /opt/jupyter/lib/python3.12/site-packages/jupyter_entry.py
+ARG RUNTIME_BASE=runtime-base
 
 FROM caddy:2.10.2-alpine@sha256:d8c17a862962def15cde69863a3a463f25a2664942eafd7bdbf050e9c3116b83 AS gateway
 FROM nvidia/cuda:13.0.3-base-ubuntu24.04@sha256:97d085a7423ee18ec483a2878b9be2c976dc4ba908aef96518beb00e1899dcc4 AS system
@@ -44,7 +37,7 @@ RUN --mount=type=bind,source=scripts/split_runtime.py,target=/tmp/split_runtime.
     && python /tmp/patch_frontend.py \
     && cd /opt/venv && find . -type f -print0 | sort -z | xargs -0 sha256sum > /runtime.SHA256 \
     && find . -printf '%P|%y|%m|%l\n' | sort > /runtime.layout && /usr/bin/python3 /tmp/split_runtime.py
-FROM system AS runtime
+FROM system AS runtime-base
 COPY --from=assembled /opt/venv/ /opt/venv/
 COPY --from=assembled /runtime-parts/0/ /opt/venv/
 COPY --from=assembled /runtime-parts/1/ /opt/venv/
@@ -61,6 +54,17 @@ COPY --from=llama /opt/llama /opt/llama
 ENV PATH=/opt/llama/bin:$PATH AUX_ANNOTATOR_CKPTS_PATH=/opt/ComfyUI/models/depth
 RUN /opt/llama/bin/llama-server --version
 COPY --from=gateway /usr/bin/caddy /usr/local/bin/caddy
+
+FROM scratch AS project-files
+COPY input/ /opt/ComfyUI/input/
+COPY workflows/Beyond_Reality_V3_Local_Qwen_UserFriendly.json /opt/ComfyUI/user/default/workflows/
+COPY manifest/ /usr/local/share/runpod/
+COPY scripts/ /usr/local/lib/beyondreality/
+COPY scripts/default_route.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/default_route.py
+COPY scripts/default_route_node.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/__init__.py
+COPY scripts/jupyter_entry.py /opt/jupyter/lib/python3.12/site-packages/jupyter_entry.py
+
+FROM ${RUNTIME_BASE} AS runtime
 COPY --from=project-files / /
 EXPOSE 8188 8888
 ENTRYPOINT ["/opt/venv/bin/python","/usr/local/lib/beyondreality/start_services.py"]

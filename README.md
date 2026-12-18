@@ -6,12 +6,16 @@ Node #17 selects `mila-volkov.safetensors` at strength 1.0. Set the private URL 
 
 ## Build and deploy
 
-1. Commit the extracted files to the root of your GitHub repository, including `.github/workflows/build.yml`, `.gitattributes` and `.dockerignore`.
+1. Commit the extracted files to the root of your GitHub repository. This release requires the updated `.github/workflows/build.yml`, `Dockerfile` and the new `ci/` directory.
 
    Keep the bundled `.gitattributes` rule when committing with Git. It protects the workflow from line-ending normalization. The source validation checks the workflow file's actual SHA-256 against the expected digest and audit manifest, so equivalent Git rules and byte-identical web uploads pass.
 2. Open **BeyondReality image validation** in GitHub Actions. A push validates the candidate. To publish after validation, use **Run workflow** with **publish_candidate**. Copy the full image reference from `image-reference.txt` in `beyondreality-published-image-<commit-sha>` into RunPod. The new Container log prints `Model manifest SHA-256` with 26 fixed files. An older image may still show 29 enabled files and try to install FLUX. The browser and runtime evidence gates block publication when a mandatory check fails.
 3. Use the settings below. For a private GHCR image add Registry Auth with a package-read credential for the image. Run the first paid test only after the Linux job passes. Run a reduced-resolution test on the default route before the full saved 1600×2784 graph, then verify the optional paths.
 4. Watch **System** for image pulls/extraction, then **Container** for transfer, hashing and local readiness. Open both public portals and verify an output before treating this image as ready for production.
+
+The first publishing run for a new runtime builds a reusable image in the same GHCR package under `runtime-<input-hash>`. Later runs resolve that tag once, verify its platform and input label, and use the resulting immutable digest for browser evidence, smoke testing and publishing. A normal validation-only run can build the runtime locally when the tag is absent. Keep the runtime tags in GHCR while releases rely on them for build reuse.
+
+The publish step checks that the candidate keeps every runtime layer in order with its exact digest and size. It expects two additional layers for the project files and fresh validation evidence. It then promotes the checked candidate and records `runtime-reference.txt` and `runtime-layer-reuse.json` alongside the RunPod image reference. Use `image-reference.txt` for RunPod. A fresh host still pulls the runtime once. Hosts with the matching layers can reuse them across workflow and model updates. [Docker layer reuse](https://docs.docker.com/learn/content/how-image-layers-and-the-build-cache-work/) · [Digest-preserving image promotion](https://docs.docker.com/reference/cli/docker/buildx/imagetools/create/)
 
 | RunPod setting | Value |
 |---|---|
