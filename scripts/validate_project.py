@@ -12,7 +12,7 @@ def read(relative):
 workflow_path=ROOT/"workflows"/WORKFLOW_NAME
 raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-expected_sha256="1f909a8026c04d9109f16aacc25d5c33ee0c7d1935c440576f33a747961ed608"
+expected_sha256="33a24f73b8304d3eebc49ea7c748d19940ca5b9810dec8ec49906b542689d3fc"
 actual_sha256=hashlib.sha256(raw).hexdigest()
 if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
     raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
@@ -31,7 +31,7 @@ fingerprint={(g.get("name","root"),n["id"],n["type"],n["mode"]) for g in scopes 
 nodes=read("manifest/nodes.json")
 assert fingerprint=={(n["scope"],n["id"],n["type"],n["mode"]) for n in nodes}
 assets=read("manifest/assets.lock.json")
-assert len(assets)==len({a["destination"] for a in assets})==25
+assert len(assets)==len({a["destination"] for a in assets})==26
 prohibited={"breast_size_v2_krea2_loraholic.safetensors","ass_v2_krea2_loraholic.safetensors","k41ajnkv2_000002750.safetensors"}
 assert all(x.encode() not in raw for x in prohibited)
 for a in assets:
@@ -50,7 +50,8 @@ assert loader["widgets_values"][0] == "beyondrealismnsfwkrea2.safetensors"
 assert b"Beyondrealism2.safetensors" not in raw
 assert loader["widgets_values"][0] == PurePosixPath(beyond["urls"][0]).name
 for name in ("flux-2-klein-9b", "flux2-vae", "Samsung_fluxklein9b", "TextEncodeEditAdvanced",
-             "Qwen3.6-27B-Q4_K_M.gguf", "mmproj-Qwen3.6-27B-BF16.gguf"):
+             "Qwen3.6-27B-Q4_K_M.gguf", "mmproj-Qwen3.6-27B-BF16.gguf",
+             'Qwen3.6-27B-Uncensored-HauhauCS-Aggressive-Q4_K_P.gguf', 'mmproj-Qwen3.6-27B-Uncensored-HauhauCS-Aggressive-f16.gguf', 'rawgirlKrea2INT8_v10.safetensors'):
     for relative in ("manifest/assets.lock.json", "manifest/nodes.json", "manifest/packs.json"):
         assert name.lower().encode() not in (ROOT / relative).read_bytes().lower(), (name, relative)
     assert name.lower().encode() not in raw.lower(), name
@@ -59,8 +60,8 @@ mmproj = next(a for a in assets if a["id"] == "mmproj")
 qwen = next(n for n in graph["nodes"] if n["id"] == 1292)
 gguf_name = PurePosixPath(gguf["destination"]).name
 assert qwen["widgets_values"][0] == gguf_name
-assert gguf_name == PurePosixPath(gguf["urls"][0]).name and gguf_name.endswith("-Q4_K_P.gguf")
-assert PurePosixPath(mmproj["destination"]).name == "mmproj-" + gguf_name.removesuffix("-Q4_K_P.gguf") + "-f16.gguf"
+assert gguf_name == PurePosixPath(gguf["urls"][0]).name and gguf_name.endswith("-Q5_K_P.gguf")
+assert PurePosixPath(mmproj["destination"]).name == "mmproj-" + gguf_name.removesuffix("-Q5_K_P.gguf") + "-BF16.gguf"
 assert mmproj["identity_source"] == gguf["identity_source"]
 assert [a["destination"] for a in assets if a["destination"].startswith("gguf/")] == [
     gguf["destination"], mmproj["destination"],
@@ -68,14 +69,23 @@ assert [a["destination"] for a in assets if a["destination"].startswith("gguf/")
 main_loras=next(node["widgets_values"] for node in graph["nodes"] if node["id"]==17)
 assert {"on": True, "lora": PurePosixPath(flyaways["destination"]).name,
         "strength": -0.5, "strengthTwo": None} in main_loras
-expected_added = [('useful', 'loras/Verite_realism.safetensors', 'https://civitai.red/api/download/models/3431552?fileId=3327545'), ('instagram', 'loras/instagram_aesthetic_krea2.safetensors', 'https://civitai.red/api/download/models/3220669?fileId=3102642'), ('snof', 'loras/snofs_krea_v1_6.safetensors', 'https://civitai.red/api/download/models/3446779?fileId=3345891')]
+expected_added = [('detailer', 'loras/Detailer-KREA2.safetensors', 'https://civitai.red/api/download/models/3068874?fileId=2947586'), ('useful', 'loras/Verite_realism.safetensors', 'https://civitai.red/api/download/models/3431552?fileId=3327545'), ('instagram', 'loras/instagram_aesthetic_krea2.safetensors', 'https://civitai.red/api/download/models/3220669?fileId=3102642'), ('snof', 'loras/snofs_krea_v1_6.safetensors', 'https://civitai.red/api/download/models/3446779?fileId=3345891')]
 for asset_id, destination, primary in expected_added:
     row = next(a for a in assets if a["id"] == asset_id)
     assert row["destination"] == destination and row["urls"][0] == primary and row["nodes"] == [17]
     assert {"on": False, "lora": PurePosixPath(destination).name, "strength": 1,
             "strengthTwo": None} in main_loras
-assert raw_asset["urls"][0]=="https://civitai.red/api/download/models/3285012?fileId=3169481"
+assert raw_asset["urls"][0]=="https://civitai.red/api/download/models/3338923?fileId=3286313"
 assert len(raw_asset["urls"])==2 and raw_asset["urls"][1].startswith("https://huggingface.co/")
+raw_name = PurePosixPath(raw_asset["destination"]).name
+assert raw_name == "RawGirlKreaV2.safetensors"
+assert switches[1300] is False and switches[1319] is False
+for node in (1190, 1236):
+    selected = next(n for n in graph["nodes"] if n["id"] == node)
+    assert selected["widgets_values"][0] == selected["widgets_values_named"]["unet_name"] == raw_name
+assert {x["lora"] for x in main_loras if isinstance(x, dict) and x.get("on")} == {
+    "mila-volkov.safetensors", "SchmusRealism_Flyaways.safetensors",
+}
 packs=read("manifest/packs.json")
 assert len(packs)==20 and len({p["name"] for p in packs})==20
 assert {n["pack"] for n in nodes}<={p["name"] for p in packs}|{"ComfyUI","AIO-Bust-BeyondReality-local"}

@@ -488,12 +488,12 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
-        self.assertEqual(len(counts), 25)
-        self.assertEqual(sum(counts.values()), 82)
+        self.assertEqual(len(counts), 26)
+        self.assertEqual(sum(counts.values()), 83)
         self.assertEqual([counts[k] for k in ("raw", "kclip")], [8, 8])
         self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
         self.assertEqual([counts[k] for k in ("wan", "depthlora", "mmproj")], [3, 2, 5])
-        self.assertEqual([counts[k] for k in ("flyaways", "depth")], [1, 3])
+        self.assertEqual([counts[k] for k in ("detailer", "flyaways", "depth")], [1, 1, 3])
         self.assertEqual([counts[k] for k in ("useful", "instagram", "snof")], [4, 1, 6])
         gguf = next(a for a in assets if a["id"] == "gguf")
         self.assertEqual(m.planned_range_count(gguf, gguf["bytes"], "8"), 8)
@@ -501,13 +501,13 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(m.planned_range_count(character, 457_112_024, None), 2)
         self.assertEqual(m.planned_range_count(character, 2_000_000_000, None), 2)
 
-    async def test_all_84_ranges_fit_real_96_connection_connector(self):
+    async def test_all_85_ranges_fit_real_96_connection_connector(self):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
         counts["mila"] = 2
         total = sum(counts.values())
-        self.assertEqual(total, 84)
+        self.assertEqual(total, 85)
         scheduler = m.RangeScheduler(96, m.PRIORITY_ASSETS, grace=0, secondary={"beyond"})
         received = 0
         all_arrived = asyncio.Event()
@@ -601,7 +601,7 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                 await asyncio.wait_for(entered_foreground.wait(), 5)
                 await asyncio.wait_for(entered_optional.wait(), 5)
                 self.assertFalse(ready.exists())
-                self.assertTrue({"mila", "flyaways", "gguf", "mmproj", "depthlora"} <= set(started))
+                self.assertTrue({"mila", "detailer", "flyaways", "gguf", "mmproj", "depthlora"} <= set(started))
                 self.assertLess(started.index("flyaways"), started.index("raw"))
                 self.assertLess(started.index("beyond"), started.index("depth"))
                 release_default.set()

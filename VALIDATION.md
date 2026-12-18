@@ -1,5 +1,17 @@
 # Validation record
 
+## RawGirl V2 FP8, Detailer and Qwen 3.8
+
+The attached INT8 ZIP is the baseline. The new model lock replaces the old RawGirl and Qwen pair and adds Detailer. RawGirl's primary is Civitai version 3338923, file 3286313. The Hugging Face fallback has the same published SHA-256 and exact size, 12,820,334,764 bytes. Its nonzero range probe returned HTTP 206. Anonymous Civitai access to RawGirl was denied, so the primary needs authorized access. Both Civitai domains returned an exact nonzero range for Detailer, version 3068874, file 2947586. [RawGirl V2 release](https://civarchive.com/models/2898370?modelVersionId=3338923) · [Detailer file metadata](https://civitai.com/api/v1/model-versions/3068874)
+
+The requested Q5_K_P and BF16 files passed GGUF header and nonzero range checks. The header identifiers are `qwen35` and `qwen3vl_merger`. The pinned llama.cpp source supports the Qwen model including the embedded NextN blocks, and the projector type. This build uses standard prompting with no separate FastMTP file or custom acceleration patch. [Qwen release and compatibility notes](https://huggingface.co/HauhauCS/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-MTP-GGUF) · [Pinned Qwen loader](https://github.com/ggml-org/llama.cpp/blob/b13358/src/models/qwen35.cpp) · [Pinned projector types](https://github.com/ggml-org/llama.cpp/blob/b13358/tools/mtmd/mtmd-impl.h)
+
+The fixed plan accounts for 65,376,914,808 bytes in 26 files and 83 ranges. With the previously measured Mila file it accounts for 65,834,026,832 bytes in 27 files and 85 ranges. Detailer is in the manual startup tier with Mila. The transfer tests check the full plan against a local 96-connection connector. The Docker and Actions files remain byte-identical to the supplied archive.
+
+Source validation and all 59 local tests passed. Chromium imported, exported and reopened the workflow against the pinned local ComfyUI CPU fixture. It discovered all 26 fixed filenames and validated the manual and Qwen routes with optional files hidden. Depth Control, eye detail and skin texture passed with those fixtures restored. The browser checks exercise workflow bindings and queue validation with filename fixtures. Linux Docker CI, authenticated downloads on RunPod and actual FP8 and Qwen GPU inference remain unverified.
+
+## Previous builds
+
 ## Qwen Q4_K_P and FLUX-free image audit
 
 The supplied Container log recorded 29 enabled files, 94 fixed ranges and the start of the FLUX checkpoint, VAE and LoRA transfers. It also showed `Beyondrealism2.safetensors` and the old Q4_K_M file. The attached source ZIP had 22 fixed files, used the renamed Beyondrealism checkpoint and contained no FLUX download. The Pod was running a different manifest. The new startup log prints the full hash of the manifest it reads. This release's manifest hash is `55175854878dc9fb74e93282145941d37608152947e22b86283e49a60dd87b59`.
