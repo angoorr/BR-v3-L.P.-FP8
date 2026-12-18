@@ -615,7 +615,9 @@ def enabled_assets(assets, env):
 
 async def main():
     root = Path(os.environ["COMFYUI_ROOT"])
-    manifest = json.loads(MANIFEST.read_text())
+    manifest_bytes = MANIFEST.read_bytes()
+    manifest = json.loads(manifest_bytes)
+    log(f"Model manifest SHA-256: {hashlib.sha256(manifest_bytes).hexdigest()} ({len(manifest)} fixed files)")
     assets = enabled_assets(manifest, os.environ)
     fixed = {asset["destination"]: asset["sha256"] for asset in assets}
     for asset in manifest:

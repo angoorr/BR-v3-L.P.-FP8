@@ -488,25 +488,26 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
-        self.assertEqual(len(counts), 22)
-        self.assertEqual(sum(counts.values()), 71)
+        self.assertEqual(len(counts), 25)
+        self.assertEqual(sum(counts.values()), 82)
         self.assertEqual([counts[k] for k in ("raw", "kclip")], [8, 8])
         self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
         self.assertEqual([counts[k] for k in ("wan", "depthlora", "mmproj")], [3, 2, 5])
         self.assertEqual([counts[k] for k in ("flyaways", "depth")], [1, 3])
+        self.assertEqual([counts[k] for k in ("useful", "instagram", "snof")], [4, 1, 6])
         gguf = next(a for a in assets if a["id"] == "gguf")
         self.assertEqual(m.planned_range_count(gguf, gguf["bytes"], "8"), 8)
         character = {"destination": m.MILA_PATH, "max_parallel_ranges": min(2, 96 - sum(counts.values()))}
         self.assertEqual(m.planned_range_count(character, 457_112_024, None), 2)
         self.assertEqual(m.planned_range_count(character, 2_000_000_000, None), 2)
 
-    async def test_all_73_ranges_fit_real_96_connection_connector(self):
+    async def test_all_84_ranges_fit_real_96_connection_connector(self):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
         counts["mila"] = 2
         total = sum(counts.values())
-        self.assertEqual(total, 73)
+        self.assertEqual(total, 84)
         scheduler = m.RangeScheduler(96, m.PRIORITY_ASSETS, grace=0, secondary={"beyond"})
         received = 0
         all_arrived = asyncio.Event()

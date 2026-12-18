@@ -67,7 +67,7 @@ def check_prompt(source, compiled):
     for node_id, node in original.items():
         if node["type"] == "PrimitiveBoolean" and str(node_id) in compiled:
             assert compiled[str(node_id)]["inputs"]["value"] is node["widgets_values"][0], (node_id, "switch default")
-    for node, field in [(1236,"unet_name"),(1199,"unet_name"),(3,"clip_name"),(2,"vae_name")]:
+    for node, field in [(1236,"unet_name"),(1199,"unet_name"),(1292,"model"),(3,"clip_name"),(2,"vae_name")]:
         got=compiled[str(node)]
         assert got["class_type"]==original[node]["type"]
         assert got["inputs"][field]==original[node]["widgets_values"][0], (node,field)
@@ -91,7 +91,7 @@ def representation_differences(source, actual):
             for node in scope["nodes"]:
                 # Validate the immutable selections in both active and bypassed branches.
                 if node["type"] in {"UNETLoader","OTUNetLoaderW8A8","CLIPLoader","VAELoader",
-                    "Krea2ControlLoRALoader","AiorbustEyeBBoxDetectorProvider","SAMLoader","LoadImage"}:
+                    "Krea2ControlLoRALoader","AiorbustEyeBBoxDetectorProvider","SAMLoader","LoadImage","PromptGenOptions"}:
                     original=node.get("widgets_values",[])
                     current=by_id[node["id"]].get("widgets_values",[])
                     assert original and current and original[0]==current[0], (node["id"],"selection")

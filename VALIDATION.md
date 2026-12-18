@@ -1,5 +1,19 @@
 # Validation record
 
+## Qwen Q4_K_P and FLUX-free image audit
+
+The supplied Container log recorded 29 enabled files, 94 fixed ranges and the start of the FLUX checkpoint, VAE and LoRA transfers. It also showed `Beyondrealism2.safetensors` and the old Q4_K_M file. The attached source ZIP had 22 fixed files, used the renamed Beyondrealism checkpoint and contained no FLUX download. The Pod was running a different manifest. The new startup log prints the full hash of the manifest it reads. This release's manifest hash is `55175854878dc9fb74e93282145941d37608152947e22b86283e49a60dd87b59`.
+
+The new manifest contains 25 fixed files, 63,351,541,580 bytes and 82 planned ranges. With the approximately 457 MB Mila LoRA, the plan is 26 files and 84 ranges under the existing 96-connection cap. The source gate rejects the removed FLUX files and dedicated text-encode extension in the shipped graph and manifests.
+
+Hugging Face metadata at commit `f2db94d03eccf3b133aeea3dea62388acf98e864` provided exact file sizes and SHA-256 digests. Both GGUFs returned HTTP 206 for their prefix and a separate nonzero byte range. The observed GGUF metadata contains Qwen's `qwen35` architecture and the `qwen3vl_merger` vision projector. The Prompt Manager selects the colocated projector for the saved model. [Hugging Face commit metadata](https://huggingface.co/api/models/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive/revision/f2db94d03eccf3b133aeea3dea62388acf98e864?blobs=true) · [Pinned Prompt Manager resolver](https://github.com/FranckyB/ComfyUI-Prompt-Manager/blob/68ab6683730faec2b1a8c66819e7a9fdb64baed1/py/model_manager.py#L285-L320)
+
+The three Civitai files were matched by version, file ID, basename, exact bytes and SHA-256. Instagram returned a nonzero HTTP 206 range on both domains. Useful and SNOF require authenticated access. The package tries the same Civitai file IDs on both domains, checks byte ranges and verifies the final hash. [Useful metadata](https://civitai.com/api/v1/model-versions/3431552) · [Instagram metadata](https://civitai.com/api/v1/model-versions/3220669) · [SNOF metadata](https://civitai.com/api/v1/model-versions/3446779)
+
+Local source validation and all 59 automated tests passed. Chromium opened, exported and reopened the updated graph. The CPU backend found all 25 fixed filename fixtures. The manual and Qwen routes passed queue validation with optional weights hidden. Depth Control, eye detail and skin texture passed their checks with fixtures restored. The archive preserves Dockerfile, GitHub Actions and pack pins byte for byte from the attached ZIP. Linux Docker CI, authenticated Civitai transfers and GPU inference remain to be verified.
+
+## Previous builds
+
 | Check | Result |
 |---|---|
 | Workflow hash and structure | PASS. The FLUX-free UserFriendly preset has 179 nodes, five subgraphs and 305 links. The remaining subgraphs and model stack are preserved. |

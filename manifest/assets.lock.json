@@ -103,46 +103,46 @@
     "identity_source": "https://huggingface.co/api/models/Comfy-Org/Wan-2.1/revision/main?blobs=true"
   },
   {
-    "bytes": 19403677888,
-    "sha256": "955aaaaf20d2f7577c73a180da37f48cdba3fb1de1419f42d682bd613d137aad",
+    "bytes": 17536279776,
+    "sha256": "e44827d0ea3d5dd914f8c686ef530befaff6e9f0142f33956b4aa9e824f98a12",
     "urls": [
-      "https://huggingface.co/ggml-org/Qwen3.6-27B-GGUF/resolve/2a220fd65bf206d69f087f315309b5e031892227/Qwen3.6-27B-Q4_K_M.gguf"
+      "https://huggingface.co/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive/resolve/f2db94d03eccf3b133aeea3dea62388acf98e864/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive-Q4_K_P.gguf"
     ],
-    "proof": "https://huggingface.co/api/models/ggml-org/Qwen3.6-27B-GGUF/revision/main?blobs=true",
+    "proof": "https://huggingface.co/api/models/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive/revision/f2db94d03eccf3b133aeea3dea62388acf98e864?blobs=true",
     "probe": {
       "status": 206,
-      "content_range": "bytes 1-1/19403677888",
+      "content_range": "bytes 1-4095/17536279776",
       "exact": true
     },
     "gated": false,
     "id": "gguf",
     "parallel_ranges": 12,
-    "destination": "gguf/Qwen3.6-27B-Q4_K_M.gguf",
+    "destination": "gguf/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive-Q4_K_P.gguf",
     "nodes": [
       1292
     ],
-    "identity_source": "https://huggingface.co/api/models/ggml-org/Qwen3.6-27B-GGUF/revision/main?blobs=true"
+    "identity_source": "https://huggingface.co/api/models/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive/revision/f2db94d03eccf3b133aeea3dea62388acf98e864?blobs=true"
   },
   {
-    "bytes": 931145984,
-    "sha256": "65582658c19c23ce991818985ecddf3a403fd31c9307b229c9ea0da4cb78d260",
+    "bytes": 927606976,
+    "sha256": "082ca68e4a53ce72ae934a11cdd54cf18d3dde6ac63c5d5a75a92bfacf7db430",
     "urls": [
-      "https://huggingface.co/ggml-org/Qwen3.6-27B-GGUF/resolve/2a220fd65bf206d69f087f315309b5e031892227/mmproj-Qwen3.6-27B-BF16.gguf"
+      "https://huggingface.co/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive/resolve/f2db94d03eccf3b133aeea3dea62388acf98e864/mmproj-Qwen3.6-27B-Uncensored-HauhauCS-Aggressive-f16.gguf"
     ],
-    "proof": "https://huggingface.co/api/models/ggml-org/Qwen3.6-27B-GGUF/revision/main?blobs=true",
+    "proof": "https://huggingface.co/api/models/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive/revision/f2db94d03eccf3b133aeea3dea62388acf98e864?blobs=true",
     "probe": {
       "status": 206,
-      "content_range": "bytes 1-1/931145984",
+      "content_range": "bytes 1-4095/927606976",
       "exact": true
     },
     "gated": false,
     "id": "mmproj",
     "parallel_ranges": 5,
-    "destination": "gguf/mmproj-Qwen3.6-27B-BF16.gguf",
+    "destination": "gguf/mmproj-Qwen3.6-27B-Uncensored-HauhauCS-Aggressive-f16.gguf",
     "nodes": [
       1292
     ],
-    "identity_source": "https://huggingface.co/api/models/ggml-org/Qwen3.6-27B-GGUF/revision/main?blobs=true"
+    "identity_source": "https://huggingface.co/api/models/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Aggressive/revision/f2db94d03eccf3b133aeea3dea62388acf98e864?blobs=true"
   },
   {
     "bytes": 7203000,
@@ -452,5 +452,54 @@
     ],
     "required": true,
     "range_check": "verified_byte_1"
+  },
+  {
+    "id": "useful",
+    "destination": "loras/Verite_realism.safetensors",
+    "bytes": 457111960,
+    "sha256": "e947ebc07ee627796196b6dc551326c387ca81af173a5df72a789f135cd21f0b",
+    "urls": [
+      "https://civitai.red/api/download/models/3431552?fileId=3327545",
+      "https://civitai.com/api/download/models/3431552?fileId=3327545"
+    ],
+    "identity_source": "https://civitai.com/api/v1/model-versions/3431552",
+    "nodes": [
+      17
+    ],
+    "primary_token": "CIVITAI_TOKEN"
+  },
+  {
+    "id": "instagram",
+    "destination": "loras/instagram_aesthetic_krea2.safetensors",
+    "bytes": 228588904,
+    "sha256": "9493c680a785a540d809bffffefbfd5375090e0e79f5e4c0ff25e1a81c0bce89",
+    "urls": [
+      "https://civitai.red/api/download/models/3220669?fileId=3102642",
+      "https://civitai.com/api/download/models/3220669?fileId=3102642"
+    ],
+    "identity_source": "https://civitai.com/api/v1/model-versions/3220669",
+    "nodes": [
+      17
+    ],
+    "probe": {
+      "status": 206,
+      "content_range": "bytes 1-1/228588904",
+      "exact": true
+    }
+  },
+  {
+    "id": "snof",
+    "destination": "loras/snofs_krea_v1_6.safetensors",
+    "bytes": 1562410216,
+    "sha256": "fb6448cadf5293b33b02d650974f6d94280f48315b237198876f0b6a75674f08",
+    "urls": [
+      "https://civitai.red/api/download/models/3446779?fileId=3345891",
+      "https://civitai.com/api/download/models/3446779?fileId=3345891"
+    ],
+    "identity_source": "https://civitai.com/api/v1/model-versions/3446779",
+    "nodes": [
+      17
+    ],
+    "primary_token": "CIVITAI_TOKEN"
   }
 ]

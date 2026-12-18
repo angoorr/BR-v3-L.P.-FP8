@@ -12,7 +12,7 @@ def read(relative):
 workflow_path=ROOT/"workflows"/WORKFLOW_NAME
 raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-expected_sha256="fb0d979de762dcf30096dbceb1914eb2ff1a2962f6b1bedbdba0ec05b64eb4c4"
+expected_sha256="1f909a8026c04d9109f16aacc25d5c33ee0c7d1935c440576f33a747961ed608"
 actual_sha256=hashlib.sha256(raw).hexdigest()
 if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
     raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
@@ -21,7 +21,7 @@ if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
 graph=json.loads(raw)
 scopes=list(stages(graph))
 assert len(scopes)==6
-assert sum(len(g["nodes"]) for g in scopes)==179
+assert sum(len(g["nodes"]) for g in scopes)==180
 assert sum(len(g["links"]) for g in scopes)==305
 topology(graph)
 switches = {n["id"]: n["widgets_values"][0] for n in graph["nodes"] if n["type"] == "PrimitiveBoolean"}
@@ -31,7 +31,7 @@ fingerprint={(g.get("name","root"),n["id"],n["type"],n["mode"]) for g in scopes 
 nodes=read("manifest/nodes.json")
 assert fingerprint=={(n["scope"],n["id"],n["type"],n["mode"]) for n in nodes}
 assets=read("manifest/assets.lock.json")
-assert len(assets)==len({a["destination"] for a in assets})==22
+assert len(assets)==len({a["destination"] for a in assets})==25
 prohibited={"breast_size_v2_krea2_loraholic.safetensors","ass_v2_krea2_loraholic.safetensors","k41ajnkv2_000002750.safetensors"}
 assert all(x.encode() not in raw for x in prohibited)
 for a in assets:
@@ -48,9 +48,32 @@ loader=next(n for n in graph["nodes"] if n["id"]==1199)
 assert PurePosixPath(beyond["destination"]).name == loader["widgets_values"][0] == loader["widgets_values_named"]["unet_name"]
 assert loader["widgets_values"][0] == "beyondrealismnsfwkrea2.safetensors"
 assert b"Beyondrealism2.safetensors" not in raw
+assert loader["widgets_values"][0] == PurePosixPath(beyond["urls"][0]).name
+for name in ("flux-2-klein-9b", "flux2-vae", "Samsung_fluxklein9b", "TextEncodeEditAdvanced",
+             "Qwen3.6-27B-Q4_K_M.gguf", "mmproj-Qwen3.6-27B-BF16.gguf"):
+    for relative in ("manifest/assets.lock.json", "manifest/nodes.json", "manifest/packs.json"):
+        assert name.lower().encode() not in (ROOT / relative).read_bytes().lower(), (name, relative)
+    assert name.lower().encode() not in raw.lower(), name
+gguf = next(a for a in assets if a["id"] == "gguf")
+mmproj = next(a for a in assets if a["id"] == "mmproj")
+qwen = next(n for n in graph["nodes"] if n["id"] == 1292)
+gguf_name = PurePosixPath(gguf["destination"]).name
+assert qwen["widgets_values"][0] == gguf_name
+assert gguf_name == PurePosixPath(gguf["urls"][0]).name and gguf_name.endswith("-Q4_K_P.gguf")
+assert PurePosixPath(mmproj["destination"]).name == "mmproj-" + gguf_name.removesuffix("-Q4_K_P.gguf") + "-f16.gguf"
+assert mmproj["identity_source"] == gguf["identity_source"]
+assert [a["destination"] for a in assets if a["destination"].startswith("gguf/")] == [
+    gguf["destination"], mmproj["destination"],
+]
 main_loras=next(node["widgets_values"] for node in graph["nodes"] if node["id"]==17)
 assert {"on": True, "lora": PurePosixPath(flyaways["destination"]).name,
         "strength": -0.5, "strengthTwo": None} in main_loras
+expected_added = [('useful', 'loras/Verite_realism.safetensors', 'https://civitai.red/api/download/models/3431552?fileId=3327545'), ('instagram', 'loras/instagram_aesthetic_krea2.safetensors', 'https://civitai.red/api/download/models/3220669?fileId=3102642'), ('snof', 'loras/snofs_krea_v1_6.safetensors', 'https://civitai.red/api/download/models/3446779?fileId=3345891')]
+for asset_id, destination, primary in expected_added:
+    row = next(a for a in assets if a["id"] == asset_id)
+    assert row["destination"] == destination and row["urls"][0] == primary and row["nodes"] == [17]
+    assert {"on": False, "lora": PurePosixPath(destination).name, "strength": 1,
+            "strengthTwo": None} in main_loras
 assert raw_asset["urls"][0]=="https://civitai.red/api/download/models/3285012?fileId=3169481"
 assert len(raw_asset["urls"])==2 and raw_asset["urls"][1].startswith("https://huggingface.co/")
 packs=read("manifest/packs.json")
@@ -85,4 +108,4 @@ assert "-r /tmp/pack-requirements.txt" not in runtime
 assert "FROM runtime AS production" in runtime
 assert "COPY --from=checked /release/" in runtime
 
-print("Verified friendly workflow, 179 nodes, 305 links, raw iPhone defaults and package structure.")
+print("Verified friendly workflow, 180 nodes, 305 links, raw iPhone defaults and package structure.")

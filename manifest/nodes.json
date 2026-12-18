@@ -1430,5 +1430,13 @@
     "mode": 0,
     "pack": "ComfyUI",
     "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1365,
+    "type": "MarkdownNote",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "frontend"
   }
 ]
