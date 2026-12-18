@@ -13,6 +13,10 @@ permissions:
   contents: read
   packages: write
 
+concurrency:
+  group: beyondreality-runtime-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   linux-amd64:
     runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-latest' }}
@@ -25,17 +29,61 @@ jobs:
         run: |
           python scripts/validate_project.py
           python scripts/test_release_gate.py
+          python -m unittest discover -s ci
           python -m pip install aiohttp numpy safetensors
           python scripts/test_transfer.py
       - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Resolve reusable runtime image
+        id: runtime
+        shell: bash
+        env:
+          PUBLISH_CANDIDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_candidate }}
+        run: |
+          source ci/registry.sh
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/krea2-beyondreality"
+          key=$(python ci/runtime_layers.py key)
+          tag="$image:runtime-$key"
+          if result=$(manifest_digest "$tag" 2>&1); then
+            digest="$result"
+          elif grep -Fq "$tag: not found" <<< "$result" || grep -Eiq 'manifest unknown|MANIFEST_UNKNOWN' <<< "$result"; then
+            if [[ "$PUBLISH_CANDIDATE" != true ]]; then
+              echo 'base=runtime-base' >> "$GITHUB_OUTPUT"
+              echo "Validation will build the runtime locally. Publishing will seed the reusable runtime."
+              exit 0
+            fi
+            docker buildx build --platform linux/amd64 --target runtime-base --provenance=false \
+              --label "io.beyondreality.runtime-inputs=$key" \
+              --output type=image,push=true,compression=gzip,compression-level=9,force-compression=false \
+              --metadata-file "$RUNNER_TEMP/beyondreality-runtime.json" -t "$tag" .
+            digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/beyondreality-runtime.json")
+            [[ "$(manifest_digest "$tag")" == "$digest" ]]
+          else
+            printf 'Unable to resolve the registry runtime tag. %s\n' "$result" >&2
+            exit 1
+          fi
+          base="$image@$digest"
+          docker buildx imagetools inspect --format '{{json .Image}}' "$base" |
+            jq -e --arg key "$key" '
+              .os == "linux" and .architecture == "amd64" and .config.Labels["io.beyondreality.runtime-inputs"] == $key
+            ' >/dev/null
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "Pinned runtime base: $base" >> "$GITHUB_STEP_SUMMARY"
       - name: Export fresh browser evidence
         shell: bash
+        env:
+          RUNTIME_BASE: ${{ steps.runtime.outputs.base }}
         run: |
           set -o pipefail
           mkdir -p outputs/build-logs
           run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
           docker buildx build --platform linux/amd64 --target evidence --progress plain \
-            --build-arg PREFLIGHT_RUN="$run" --output type=local,dest=outputs/evidence . \
+            --build-arg RUNTIME_BASE="$RUNTIME_BASE" --build-arg PREFLIGHT_RUN="$run" \
+            --output type=local,dest=outputs/evidence . \
             2>&1 | tee outputs/build-logs/browser-evidence-build.log
           cat outputs/evidence/result.json
       - uses: actions/upload-artifact@v4
@@ -51,37 +99,52 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Build and smoke-test validated runtime
+        env:
+          RUNTIME_BASE: ${{ steps.runtime.outputs.base }}
         run: |
           run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
           python scripts/check_ci_result.py outputs/evidence "$run"
-          docker buildx build --platform linux/amd64 --load -t beyondreality:validation --build-arg PREFLIGHT_RUN="$run" .
+          docker buildx build --platform linux/amd64 --load -t beyondreality:validation \
+            --build-arg RUNTIME_BASE="$RUNTIME_BASE" --build-arg PREFLIGHT_RUN="$run" .
           docker run --rm --entrypoint /opt/venv/bin/python beyondreality:validation /usr/local/lib/beyondreality/require_runtime.py "$run"
       - name: Publish private candidate if selected
         if: github.event_name == 'workflow_dispatch' && inputs.publish_candidate
+        shell: bash
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUNTIME_BASE: ${{ steps.runtime.outputs.base }}
           BASELINE_IMAGE: ${{ vars.BASELINE_IMAGE }}
           DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
+          source ci/registry.sh
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/krea2-beyondreality"
           run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
-          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx build --platform linux/amd64 --build-arg PREFLIGHT_RUN="$run"             --output type=image,push=true,compression=gzip,compression-level=9,force-compression=false             --metadata-file /tmp/beyondreality-metadata.json -t "$image:sha-$GITHUB_SHA" .
-          digest=$(jq -er '."containerimage.digest"' /tmp/beyondreality-metadata.json)
-          echo "$image@$digest" >> "$GITHUB_STEP_SUMMARY"
-          amd64_manifest() {
-            local ref="$1" output="$2" platform
-            docker buildx imagetools inspect --raw "$ref" > "$output"
-            if jq -e 'has("manifests")' "$output" >/dev/null; then
-              platform=$(jq -er '.manifests[] | select(.platform.os=="linux" and .platform.architecture=="amd64") | .digest' "$output")
-              docker buildx imagetools inspect --raw "${ref%@*}@$platform" > "$output"
-            fi
-          }
+          [[ "$RUNTIME_BASE" == "$image"@sha256:* ]]
+          candidate="$image:candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker buildx build --platform linux/amd64 \
+            --build-arg RUNTIME_BASE="$RUNTIME_BASE" --build-arg PREFLIGHT_RUN="$run" \
+            --output type=image,push=true,compression=gzip,compression-level=9,force-compression=false \
+            --metadata-file "$RUNNER_TEMP/beyondreality-metadata.json" -t "$candidate" .
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/beyondreality-metadata.json")
+          [[ "$(manifest_digest "$candidate")" == "$digest" ]]
+          amd64_manifest "$RUNTIME_BASE" "$RUNNER_TEMP/beyondreality-base.json"
+          amd64_manifest "$image@$digest" "$RUNNER_TEMP/beyondreality-candidate.json"
+          python ci/runtime_layers.py verify "$RUNNER_TEMP/beyondreality-base.json" "$RUNNER_TEMP/beyondreality-candidate.json" \
+            > "$RUNNER_TEMP/beyondreality-layer-reuse.json"
+          release="$image:sha-$GITHUB_SHA"
+          docker buildx imagetools create --prefer-index=false --tag "$release" "$image@$digest"
+          [[ "$(manifest_digest "$release")" == "$digest" ]]
           mkdir -p outputs/image-manifest
           printf '%s\n' "$image@$digest" > outputs/image-manifest/image-reference.txt
-          amd64_manifest "$image@$digest" outputs/image-manifest/linux-amd64.json
+          printf '%s\n' "$RUNTIME_BASE" > outputs/image-manifest/runtime-reference.txt
+          cp "$RUNNER_TEMP/beyondreality-candidate.json" outputs/image-manifest/linux-amd64.json
+          cp "$RUNNER_TEMP/beyondreality-base.json" outputs/image-manifest/runtime-linux-amd64.json
+          cp "$RUNNER_TEMP/beyondreality-layer-reuse.json" outputs/image-manifest/runtime-layer-reuse.json
+          echo "$image@$digest" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"Reused runtime: \(.runtime_layers) layers, \(.runtime_compressed_bytes) compressed bytes. Release overlay: \(.release_overlay_compressed_bytes) compressed bytes."' \
+            outputs/image-manifest/runtime-layer-reuse.json >> "$GITHUB_STEP_SUMMARY"
           jq -er '.layers | "AMD64 layers: \(length), compressed bytes: \(map(.size)|add), largest: \(map(.size)|max)"' outputs/image-manifest/linux-amd64.json >> "$GITHUB_STEP_SUMMARY"
           jq -r '.layers | to_entries | sort_by(.value.size) | reverse | .[:10][] |
             "Layer \(.key + 1) \(.value.digest): \(.value.size) compressed bytes"' \
