@@ -148,17 +148,35 @@ jobs:
           amd64_manifest "$image@$digest" "$RUNNER_TEMP/beyondreality-candidate.json"
           python ci/runtime_layers.py verify "$RUNNER_TEMP/beyondreality-base.json" "$RUNNER_TEMP/beyondreality-candidate.json" \
             > "$RUNNER_TEMP/beyondreality-layer-reuse.json"
-          docker pull --platform linux/amd64 "$image@$digest"
-          docker run --rm --entrypoint /opt/venv/bin/python "$image@$digest" /usr/local/lib/beyondreality/require_runtime.py "$run"
+          mkdir -p outputs/image-manifest
+          python ci/check_registry_blobs.py "${image#ghcr.io/}" "$RUNNER_TEMP/beyondreality-candidate.json" \
+            > "$RUNNER_TEMP/beyondreality-registry-probes.json"
+          platform_ref=$(amd64_ref "$image@$digest")
+          pull_start=$SECONDS
+          docker pull --platform linux/amd64 "$platform_ref" 2>&1 | tee outputs/image-manifest/runner-pull.log
+          pull_seconds=$((SECONDS - pull_start))
+          cached_count=$(grep -c 'Already exists' outputs/image-manifest/runner-pull.log || true)
+          jq -n --arg image "$platform_ref" --argjson seconds "$pull_seconds" --argjson cached "$cached_count" \
+            '{image: $image, runner_pull_seconds: $seconds, already_exists_lines: $cached}' \
+            > outputs/image-manifest/runner-pull.json
+          printf 'Linux CI runner image pull: %s seconds, %s Already exists lines.\n' "$pull_seconds" "$cached_count" >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm --entrypoint /opt/venv/bin/python "$platform_ref" /usr/local/lib/beyondreality/require_runtime.py "$run"
           release="$image:sha-$GITHUB_SHA"
           docker buildx imagetools create --prefer-index=false --tag "$release" "$image@$digest"
           [[ "$(manifest_digest "$release")" == "$digest" ]]
           mkdir -p outputs/image-manifest
           printf '%s\n' "$image@$digest" > outputs/image-manifest/image-reference.txt
+          printf '%s\n' "$platform_ref" > outputs/image-manifest/image-reference-amd64.txt
+          cp "$RUNNER_TEMP/beyondreality-registry-probes.json" outputs/image-manifest/registry-blob-probes.json
           printf '%s\n' "$RUNTIME_BASE" > outputs/image-manifest/runtime-reference.txt
           cp "$RUNNER_TEMP/beyondreality-candidate.json" outputs/image-manifest/linux-amd64.json
           cp "$RUNNER_TEMP/beyondreality-base.json" outputs/image-manifest/runtime-linux-amd64.json
           cp "$RUNNER_TEMP/beyondreality-layer-reuse.json" outputs/image-manifest/runtime-layer-reuse.json
+          jq -r '"Four runtime payloads: \([.payload_layers[].compressed_bytes] | join(", ")) bytes. Largest: \(.largest_payload_compressed_bytes) bytes."' \
+            outputs/image-manifest/runtime-layer-reuse.json >> "$GITHUB_STEP_SUMMARY"
+          if ! jq -e .payload_target_met outputs/image-manifest/runtime-layer-reuse.json >/dev/null; then
+            echo "::warning::The largest runtime payload exceeds the 1.30 GB compressed target. See runtime-layer-reuse.json."
+          fi
           echo "$image@$digest" >> "$GITHUB_STEP_SUMMARY"
           jq -r '"Reused runtime: \(.runtime_layers) layers, \(.runtime_compressed_bytes) compressed bytes. Release overlay: \(.release_overlay_compressed_bytes) compressed bytes."' \
             outputs/image-manifest/runtime-layer-reuse.json >> "$GITHUB_STEP_SUMMARY"
@@ -196,7 +214,12 @@ jobs:
             skopeo copy --all --preserve-digests --retry-times 2 --authfile "$auth_file" "docker://$image@$digest" "docker://$mirror:sha-$GITHUB_SHA"
             observed=$(skopeo inspect --raw --authfile "$auth_file" "docker://$mirror:sha-$GITHUB_SHA" | sha256sum)
             [[ "sha256:${observed%% *}" == "$digest" ]]
-            printf 'Verified mirror: %s@%s\n' "$mirror" "$digest" >> "$GITHUB_STEP_SUMMARY"
+            mirror_ref="$mirror@${platform_ref##*@}"
+            skopeo inspect --raw --authfile "$auth_file" "docker://$mirror_ref" > "$RUNNER_TEMP/beyondreality-mirror.json"
+            mirror_hash=$(sha256sum "$RUNNER_TEMP/beyondreality-mirror.json")
+            [[ "sha256:${mirror_hash%% *}" == "${platform_ref##*@}" ]]
+            printf '%s\n' "$mirror_ref" > outputs/image-manifest/mirror-reference-amd64.txt
+            printf 'Verified mirror: %s\n' "$mirror_ref" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Upload published image manifest
         if: always() && hashFiles('outputs/image-manifest/linux-amd64.json') != ''
