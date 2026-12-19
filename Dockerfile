@@ -10,6 +10,8 @@ FROM system AS llama
 RUN --mount=type=bind,source=scripts/install_llama.py,target=/tmp/install_llama.py \
     --mount=type=bind,source=manifest/llama-release.json,target=/tmp/llama-release.json \
     python3 /tmp/install_llama.py
+FROM system AS notebook
+RUN python3 -m venv /opt/jupyter && /opt/jupyter/bin/pip install --no-compile jupyterlab==4.6.5 jupyter-server==2.21.1 && /opt/jupyter/bin/pip check
 FROM system AS assembled
 WORKDIR /opt/ComfyUI
 RUN git init -q && git fetch --depth=1 https://github.com/Comfy-Org/ComfyUI.git 914894e84ba3cf23011d29307f9b5b9c28f9768b \
@@ -22,6 +24,9 @@ RUN --mount=type=bind,source=scripts/split_runtime.py,target=/tmp/split_runtime.
     --mount=type=bind,source=scripts/cv_provider.py,target=/tmp/cv_provider.py \
     --mount=type=bind,source=manifest/packs.json,target=/tmp/packs.json \
     --mount=type=bind,source=scripts/check_pack_runtime.py,target=/tmp/check_pack_runtime.py \
+    --mount=type=bind,from=llama,source=/opt/llama,target=/tmp/llama-payload \
+    --mount=type=bind,from=notebook,source=/opt/jupyter,target=/tmp/notebook-payload \
+    --mount=type=bind,from=gateway,source=/usr/bin/caddy,target=/tmp/caddy-payload \
     python3 -m venv /opt/venv && pip install --no-compile --index-url https://download.pytorch.org/whl/cu130 'torch==2.9.1' 'torchvision==0.24.1' 'torchaudio==2.9.1' \
     && printf 'torch==2.9.1\ntorchvision==0.24.1\ntorchaudio==2.9.1\ntransformers==4.57.6\nhuggingface-hub==0.36.2\ntokenizers==0.22.2\nopencv-python-headless<0\nopencv-python<0\nopencv-contrib-python-headless<0\nonnxruntime<0\n' >/tmp/cuda-constraints \
     && pip install --no-compile -c /tmp/cuda-constraints -r requirements.txt && pip check \
@@ -40,20 +45,25 @@ RUN --mount=type=bind,source=scripts/split_runtime.py,target=/tmp/split_runtime.
 FROM system AS runtime-base
 COPY --from=assembled /opt/venv/ /opt/venv/
 COPY --from=assembled /runtime-parts/0/ /opt/venv/
-COPY --from=assembled /runtime-parts/1/ /opt/venv/
-COPY --from=assembled /runtime-parts/2/ /opt/venv/
+ENV PATH=/opt/llama/bin:$PATH AUX_ANNOTATOR_CKPTS_PATH=/opt/ComfyUI/models/depth
 RUN --mount=type=bind,source=scripts/check_pack_runtime.py,target=/tmp/check_pack_runtime.py \
+    --mount=type=bind,from=assembled,source=/runtime-parts/1,target=/tmp/venv-payload \
     --mount=type=bind,from=assembled,source=/runtime.SHA256,target=/tmp/runtime.SHA256 \
     --mount=type=bind,from=assembled,source=/runtime.layout,target=/tmp/runtime.layout \
-    cd /opt/venv && find . -printf '%P|%y|%m|%l\n' | sort | diff - /tmp/runtime.layout && sha256sum --quiet -c /tmp/runtime.SHA256 \
-    && pip check && python /tmp/check_pack_runtime.py
-COPY --from=assembled /opt/ComfyUI/ /opt/ComfyUI/
-WORKDIR /opt/ComfyUI
-RUN python3 -m venv /opt/jupyter && /opt/jupyter/bin/pip install --no-compile jupyterlab==4.6.5 jupyter-server==2.21.1 && /opt/jupyter/bin/pip check
-COPY --from=llama /opt/llama /opt/llama
-ENV PATH=/opt/llama/bin:$PATH AUX_ANNOTATOR_CKPTS_PATH=/opt/ComfyUI/models/depth
-RUN /opt/llama/bin/llama-server --version
-COPY --from=gateway /usr/bin/caddy /usr/local/bin/caddy
+    --mount=type=bind,from=assembled,source=/opt/ComfyUI,target=/tmp/comfy-payload \
+    --mount=type=bind,from=llama,source=/opt/llama,target=/tmp/llama-payload \
+    --mount=type=bind,from=notebook,source=/opt/jupyter,target=/tmp/notebook-payload \
+    --mount=type=bind,from=gateway,source=/usr/bin/caddy,target=/tmp/caddy-payload \
+    cp -a /tmp/venv-payload/. /opt/venv/ \
+    && mkdir -p /opt/ComfyUI /opt/llama /opt/jupyter \
+    && cp -a /tmp/comfy-payload/. /opt/ComfyUI/ \
+    && cp -a /tmp/llama-payload/. /opt/llama/ \
+    && cp -a /tmp/notebook-payload/. /opt/jupyter/ \
+    && cp -a /tmp/caddy-payload /usr/local/bin/caddy \
+    && cd /opt/venv && find . -printf '%P|%y|%m|%l\n' | sort | diff - /tmp/runtime.layout \
+    && sha256sum --quiet -c /tmp/runtime.SHA256 \
+    && pip check && PYTHONDONTWRITEBYTECODE=1 python /tmp/check_pack_runtime.py \
+    && /opt/llama/bin/llama-server --version
 
 FROM scratch AS project-files
 COPY input/ /opt/ComfyUI/input/
@@ -67,8 +77,9 @@ COPY scripts/jupyter_entry.py /opt/jupyter/lib/python3.12/site-packages/jupyter_
 FROM ${RUNTIME_BASE} AS runtime
 COPY --from=project-files / /
 EXPOSE 8188 8888
-ENTRYPOINT ["/opt/venv/bin/python","/usr/local/lib/beyondreality/start_services.py"]
+ENTRYPOINT ["/bin/sh","-c","cd /opt/ComfyUI && exec /opt/venv/bin/python /usr/local/lib/beyondreality/start_services.py \"$@\"", "beyondreality"]
 FROM runtime AS browser
+WORKDIR /opt/ComfyUI
 RUN pip install playwright==1.56.0 && playwright install --with-deps chromium
 ARG PREFLIGHT_RUN=local
 RUN mkdir /evidence && python /usr/local/lib/beyondreality/preflight.py /evidence "$PREFLIGHT_RUN"

@@ -30,6 +30,7 @@ DIRECT_STAGE_MIN = 4_000_000_000
 MODEL_CONNECTION_CEILING = 96
 MAX_FILE_RANGES = 12
 PRIORITY_ASSETS = frozenset({"raw", "kclip"}) | AUTO_PROMPT_ASSET_IDS
+CHARACTER_TIER_ASSETS = frozenset({"smartphone_slider", "detailed_emotions", "bettershi"})
 
 class PublicResolver(ThreadedResolver):
     async def resolve(self, host, port=0, family=0):
@@ -686,7 +687,9 @@ async def main():
             + (f"; up to {min(2, character_budget)} for the character" if enabled else ""))
         foreground = [asset for asset in assets if asset.get("id") in DEFAULT_ASSET_IDS]
         prompting = [asset for asset in assets if asset.get("id") in AUTO_PROMPT_ASSET_IDS]
-        background = [asset for asset in assets if asset.get("id") not in DEFAULT_ASSET_IDS | AUTO_PROMPT_ASSET_IDS]
+        character_tier = [asset for asset in assets if asset.get("id") in CHARACTER_TIER_ASSETS]
+        early_ids = DEFAULT_ASSET_IDS | AUTO_PROMPT_ASSET_IDS | CHARACTER_TIER_ASSETS
+        background = [asset for asset in assets if asset.get("id") not in early_ids]
         background.sort(key=lambda asset: (asset.get("id") != "beyond", asset.get("id") in {"depth", "depthlora"}))
         log("All configured files queued at startup. Core and Qwen have priority, then Beyondrealism ahead of Depth Control.")
         async with asyncio.timeout(timeout):
@@ -694,7 +697,7 @@ async def main():
                 prompting_jobs = [group.create_task(task(asset)) for asset in prompting]
                 early_jobs = ([group.create_task(task(None))] if enabled else [])
                 early_jobs.extend(group.create_task(task(asset)) for asset in foreground)
-                background_jobs = [group.create_task(task(asset)) for asset in background]
+                background_jobs = [group.create_task(task(asset)) for asset in (*character_tier, *background)]
 
                 async def finish_prompting():
                     completed = await asyncio.gather(*prompting_jobs)

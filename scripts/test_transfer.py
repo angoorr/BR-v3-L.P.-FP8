@@ -488,8 +488,10 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
-        self.assertEqual(len(counts), 26)
-        self.assertEqual(sum(counts.values()), 83)
+        self.assertEqual(len(counts), 29)
+        self.assertEqual(sum(counts.values()), 86)
+        self.assertEqual({key: counts[key] for key in m.CHARACTER_TIER_ASSETS},
+                         {"smartphone_slider": 1, "detailed_emotions": 1, "bettershi": 1})
         self.assertEqual([counts[k] for k in ("raw", "kclip")], [8, 8])
         self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
         self.assertEqual([counts[k] for k in ("wan", "depthlora", "mmproj")], [3, 2, 5])
@@ -501,13 +503,13 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(m.planned_range_count(character, 457_112_024, None), 2)
         self.assertEqual(m.planned_range_count(character, 2_000_000_000, None), 2)
 
-    async def test_all_85_ranges_fit_real_96_connection_connector(self):
+    async def test_all_88_ranges_fit_real_96_connection_connector(self):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
         counts["mila"] = 2
         total = sum(counts.values())
-        self.assertEqual(total, 85)
+        self.assertEqual(total, 88)
         scheduler = m.RangeScheduler(96, m.PRIORITY_ASSETS, grace=0, secondary={"beyond"})
         received = 0
         all_arrived = asyncio.Event()
@@ -570,6 +572,8 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                 await release_default.wait()
             if model_id == "mmproj":
                 await release_projector.wait()
+            if model_id == "smartphone_slider":
+                await release_optional.wait()
             if model_id == "depth":
                 self.assertFalse(ready.is_file())
                 self.assertFalse(prompt_ready.is_file())
@@ -604,6 +608,8 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue({"mila", "detailer", "flyaways", "gguf", "mmproj", "depthlora"} <= set(started))
                 self.assertLess(started.index("flyaways"), started.index("raw"))
                 self.assertLess(started.index("beyond"), started.index("depth"))
+                self.assertTrue(all(started.index("mila") < started.index(lora) < started.index("beyond")
+                                    for lora in m.CHARACTER_TIER_ASSETS))
                 release_default.set()
                 await asyncio.wait_for(default_verified.wait(), 5)
                 self.assertFalse(prompt_ready.exists())

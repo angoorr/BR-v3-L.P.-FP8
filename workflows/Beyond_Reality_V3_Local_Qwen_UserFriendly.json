@@ -1,8 +1,8 @@
 {
   "id": "647a1b7a-f8ac-4d30-b2ae-ab659b46e9cc",
   "revision": 0,
-  "last_node_id": 1365,
-  "last_link_id": 3259,
+  "last_node_id": 1369,
+  "last_link_id": 3266,
   "nodes": [
     {
       "id": 151,
@@ -1471,16 +1471,13 @@
       ],
       "flags": {},
       "order": 6,
-      "mode": 0,
+      "mode": 2,
       "inputs": [],
       "outputs": [
         {
           "name": "LATENT",
           "type": "LATENT",
-          "links": [
-            2793,
-            2794
-          ]
+          "links": []
         },
         {
           "name": "LATENT_1",
@@ -1517,7 +1514,8 @@
         "Number": "1920"
       },
       "color": "#223",
-      "bgcolor": "#335"
+      "bgcolor": "#335",
+      "title": "Previous size controls | unused in Instagram preset"
     },
     {
       "id": 1204,
@@ -1730,7 +1728,8 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
-            2543
+            2543,
+            3262
           ]
         }
       ],
@@ -2637,30 +2636,15 @@
       },
       "order": 54,
       "mode": 0,
-      "inputs": [
-        {
-          "name": "width",
-          "type": "INT",
-          "widget": {
-            "name": "width"
-          },
-          "link": 3129
-        },
-        {
-          "name": "height",
-          "type": "INT",
-          "widget": {
-            "name": "height"
-          },
-          "link": 3130
-        }
-      ],
+      "inputs": [],
       "outputs": [
         {
           "name": "LATENT",
           "type": "LATENT",
           "links": [
-            3131
+            3131,
+            2793,
+            2794
           ]
         }
       ],
@@ -2675,17 +2659,18 @@
         }
       },
       "widgets_values": [
-        1152,
-        1536,
+        1088,
+        1440,
         1
       ],
       "widgets_values_named": {
-        "width": 1152,
-        "height": 1536,
+        "width": 1088,
+        "height": 1440,
         "batch_size": 1
       },
       "color": "#322",
-      "bgcolor": "#533"
+      "bgcolor": "#533",
+      "title": "Render canvas | fixed 1088 × 1440"
     },
     {
       "id": 46,
@@ -2889,7 +2874,7 @@
       "color": "#3d2008",
       "bgcolor": "#1c1209",
       "boxcolor": "#e87a20",
-      "title": "Final output | JPEG without metadata"
+      "title": "Instagram JPEG | 1080 × 1440, no metadata"
     },
     {
       "id": 1253,
@@ -3536,7 +3521,8 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
-            2544
+            2544,
+            3261
           ]
         }
       ],
@@ -3562,20 +3548,19 @@
     },
     {
       "id": 1059,
-      "type": "e9215e72-9549-4dfb-9e90-c510d2e94e14",
+      "type": "ClownsharKSampler_Beta",
       "pos": [
         1216.5350014374576,
         3089.698850197281
       ],
       "size": [
         420,
-        370
+        407
       ],
-      "flags": {
-        "collapsed": false
-      },
+      "flags": {},
       "order": 80,
       "mode": 0,
+      "title": "Main pass 1 | Euler / beta / 12",
       "inputs": [
         {
           "name": "model",
@@ -3598,8 +3583,21 @@
           "link": 3131
         },
         {
-          "name": "noise_seed",
-          "type": "INT",
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "guides",
+          "type": "GUIDES",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "options",
+          "type": "OPTIONS",
+          "shape": 7,
           "link": null
         }
       ],
@@ -3607,96 +3605,37 @@
         {
           "name": "output",
           "type": "LATENT",
+          "links": null
+        },
+        {
+          "name": "denoised",
+          "type": "LATENT",
           "links": [
-            3005,
-            3175
+            3263
           ]
+        },
+        {
+          "name": "options",
+          "type": "OPTIONS",
+          "links": null
         }
       ],
       "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.27.0",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.5.2"
-        },
-        "proxyWidgetErrorQuarantine": [
-          {
-            "originalEntry": [
-              "1184",
-              "seed"
-            ],
-            "reason": "missingSourceWidget",
-            "attemptedAtVersion": 1
-          },
-          {
-            "originalEntry": [
-              "1057",
-              "control_after_generate"
-            ],
-            "reason": "missingSubgraphInput",
-            "attemptedAtVersion": 1
-          },
-          {
-            "originalEntry": [
-              "1184",
-              "control_after_generate"
-            ],
-            "reason": "missingSourceWidget",
-            "attemptedAtVersion": 1
-          },
-          {
-            "originalEntry": [
-              "1184",
-              "base_sampler"
-            ],
-            "reason": "missingSourceWidget",
-            "attemptedAtVersion": 1
-          },
-          {
-            "originalEntry": [
-              "1184",
-              "delta"
-            ],
-            "reason": "missingSourceWidget",
-            "attemptedAtVersion": 1
-          },
-          {
-            "originalEntry": [
-              "1184",
-              "spectrum_beta"
-            ],
-            "reason": "missingSourceWidget",
-            "attemptedAtVersion": 1
-          },
-          {
-            "originalEntry": [
-              "1184",
-              "transform"
-            ],
-            "reason": "missingSourceWidget",
-            "attemptedAtVersion": 1
-          }
-        ],
-        "previewExposures": []
+        "Node name for S&R": "ClownsharKSampler_Beta"
       },
       "widgets_values": [
+        0.0,
+        "linear/euler",
+        "beta",
+        12,
+        -1,
         1,
-        8,
-        "simple",
-        1,
-        1.450000000000009,
-        "euler_ancestral"
+        1.0,
+        109542645839864,
+        "fixed",
+        "standard",
+        true
       ],
-      "widgets_values_named": {
-        "cfg": 1,
-        "steps": 8,
-        "scheduler": "simple",
-        "denoise": 1,
-        "spectrum_beta": 1.450000000000009,
-        "base_sampler": "euler_ancestral"
-      },
       "color": "#322",
       "bgcolor": "#533"
     },
@@ -3988,7 +3927,7 @@
       ],
       "flags": {},
       "order": 16,
-      "mode": 0,
+      "mode": 2,
       "inputs": [
         {
           "name": "image",
@@ -4001,16 +3940,12 @@
         {
           "name": "width",
           "type": "INT",
-          "links": [
-            3129
-          ]
+          "links": []
         },
         {
           "name": "height",
           "type": "INT",
-          "links": [
-            3130
-          ]
+          "links": []
         },
         {
           "name": "aspect_ratio",
@@ -4042,7 +3977,8 @@
       },
       "color": "#3d2008",
       "bgcolor": "#1c1209",
-      "boxcolor": "#e87a20"
+      "boxcolor": "#e87a20",
+      "title": "Previous size controls | unused in Instagram preset"
     },
     {
       "id": 1255,
@@ -4110,6 +4046,14 @@
           "name": "image",
           "type": "IMAGE",
           "link": 3234
+        },
+        {
+          "name": "enable_upscale",
+          "type": "BOOLEAN",
+          "link": 3266,
+          "widget": {
+            "name": "enable_upscale"
+          }
         }
       ],
       "outputs": [
@@ -4437,10 +4381,10 @@
         }
       },
       "widgets_values": [
-        "# Only resolutions multiples of 256 will work. When you change resolution, there is a possibility the sampler change how much steps are rendered in the first pass. Be sure when you open console to see 3 steps for the first pass. \n# -To increase first step number, increase spectrum delta. \n# -To decrease first step number, Decrease spectum delta.\n\n# Never go under 3 steps for first pass. If you'r body is stretched, you can increase spectrum delta to have 4 steps at first pass, but quality will decrease.\n\n# If textures in foreground became a bit \" blocky \" on skin, sofa, pillows, clothes... You can change the sampler scheduler combo used. Usually, combos without beta 57 requiere one more step at high res no keep precision.\n\n# - BEST DEFAUT : Euler_ancestral Beta57 8 steps\n# - Best Balanced choice : euler_ancestral Beta\n# - LOOK NATURAL on skins and lightning : Euler Simple / heunpp2 simple\n# - Minimal \" Blocky effect \" : Euler_ancestral Simple\n# - Balanced option : Er_sde Simple\n\n\n\n\n\n"
+        "Instagram portrait preset. The fixed diffusion canvas is 1088 × 1440 and the final JPEG is 1080 × 1440. The export center-crops four pixels from each side on the default route. The old resolution and latent resize controls are disabled."
       ],
       "widgets_values_named": {
-        "text": "# Only resolutions multiples of 256 will work. When you change resolution, there is a possibility the sampler change how much steps are rendered in the first pass. Be sure when you open console to see 3 steps for the first pass. \n# -To increase first step number, increase spectrum delta. \n# -To decrease first step number, Decrease spectum delta.\n\n# Never go under 3 steps for first pass. If you'r body is stretched, you can increase spectrum delta to have 4 steps at first pass, but quality will decrease.\n\n# If textures in foreground became a bit \" blocky \" on skin, sofa, pillows, clothes... You can change the sampler scheduler combo used. Usually, combos without beta 57 requiere one more step at high res no keep precision.\n\n# - BEST DEFAUT : Euler_ancestral Beta57 8 steps\n# - Best Balanced choice : euler_ancestral Beta\n# - LOOK NATURAL on skins and lightning : Euler Simple / heunpp2 simple\n# - Minimal \" Blocky effect \" : Euler_ancestral Simple\n# - Balanced option : Er_sde Simple\n\n\n\n\n\n"
+        "text": "Instagram portrait preset. The fixed diffusion canvas is 1088 × 1440 and the final JPEG is 1080 × 1440. The export center-crops four pixels from each side on the default route. The old resolution and latent resize controls are disabled."
       },
       "color": "#322",
       "bgcolor": "#533"
@@ -5313,7 +5257,8 @@
           "name": "output",
           "type": "MODEL",
           "links": [
-            3174
+            3174,
+            3260
           ]
         }
       ],
@@ -6783,7 +6728,7 @@
         {
           "name": "on_true",
           "type": "IMAGE",
-          "link": 3251
+          "link": 3264
         },
         {
           "name": "switch",
@@ -6799,8 +6744,7 @@
           "name": "output",
           "type": "IMAGE",
           "links": [
-            3253,
-            3259
+            3265
           ]
         }
       ],
@@ -7130,7 +7074,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "Adjust resolution in the MP/aspect node and LoRA strengths in the loader. Main Krea2 creates a new image from the prompt; photo A is only a visual prompt reference. For a baseline, disable 08, 09, 16, 23."
+        "The main Krea2 route uses a fixed portrait canvas (1088 × 1440). Adjust LoRA strengths in the loader. Photo A still guides the prompt only. For a baseline, disable 08, 09, 16 and 23."
       ]
     },
     {
@@ -7178,7 +7122,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "Keep the original SPEED settings unless troubleshooting; open the sampler subgraph for advanced parameters. The original creator resolution advice is retained below."
+        "The two ClownsharKSampler nodes keep their settings and run on the fixed 1088 × 1440 canvas. The last image node sets the JPEG to 1080 × 1440."
       ]
     },
     {
@@ -7202,7 +7146,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "Used ONLY when 14 ON. Upload the image whose structure/depth guides generation. This may be the same as photo A, but is independent. The placeholder is not a usable control reference: replace it, and match the target aspect ratio."
+        "Used only when 14 is ON. Upload a 3:4 photo B to guide the scene at the fixed portrait canvas size. Photo B is independent of photo A. Replace the placeholder first."
       ]
     },
     {
@@ -7346,7 +7290,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "23 ON enables the 17–22 chain. Each switch controls its outer stage; internal effect toggles still live in these nodes. Use 23 OFF for a clean comparison. The JPEG saver always receives the selected final result."
+        "23 ON enables the 17–22 chain. Each switch controls its outer stage; internal effect toggles still live in these nodes. Use 23 OFF for a clean comparison. The JPEG saver always receives the selected final result. Color Correct is last in this chain, starting at -15."
       ]
     },
     {
@@ -7394,7 +7338,220 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "# What each switch changes\n\n**Prompt controls**\n- **01 Auto prompt** uses the local Qwen model to write the prompt. OFF uses your own text.\n- **02 Use inspiration photo** gives Qwen photo A to describe. OFF uses your text idea. Photo A guides the words only.\n- **03 Apply written edits** adds your written changes when Qwen is using photo A. OFF asks Qwen for the photo description alone.\n- **04 Batch inspiration** uses the batch queue instead of the single photo A. It applies when 01 and 02 are ON.\n\n**Main Krea2 route (14 OFF)**\n- **05 W8A8 loader** switches how the checkpoint is loaded and run. OFF uses the standard loader. It can affect memory use and results.\n- **06 Comfy Kitchen attention** changes how the model calculates attention. It can affect speed, memory and small output details.\n- **07 Tiled VAE decode** converts the generated image in tiles to reduce peak GPU memory. It can take longer and may show seams.\n- **08 Main face / skin detail** reworks the selected areas, such as the face. It can change texture or soften the candid look. Hair is controlled separately inside the detailer.\n- **09 Main eye detail** reworks detected eye areas. It can sharpen eyes or alter their appearance. It uses its eye detector and SAM weights.\n\n**Depth Control route (14 ON)**\n- **10 ControlNet SageAttention** changes the attention implementation for this route. It mainly affects speed and GPU memory.\n- **11 Use local prompt for ControlNet** shares the prompt from the main prompt controls. OFF uses the separate ControlNet text box.\n- **12 ControlNet face / skin detail** reworks selected regions on the Depth Control result.\n- **13 ControlNet eye detail** reworks detected eye areas on the Depth Control result.\n- **14 ControlNet** uses photo B's depth to guide the scene and switches to the Beyondrealism checkpoint and its separate LoRA stack. OFF uses the main RawGirl route. The three internal image switches follow 14 for the base, face and eye stages.\n\n**Refinement and final effects**\n- **16 Skin texture detailer** applies the selected skin-texture finish after either route. Its impact depends on the detailer's strength. It uses SAM3 and the texture model.\n- **17 FameGrid color finish** changes the final colors and tones using that node's saved settings.\n- **18 Realism Injector** adds the simulated capture imperfections enabled inside that node.\n- **19 CRT effects** adds the CRT suite's enabled processing. It can give the image a screen-like finish.\n- **20 Camera look** applies the saved camera-style processing. It is part of the default iPhone look.\n- **21 ISO grain** adds the saved ISO 200 noise texture. It is part of the default look.\n- **22 MoreJPEG** adds the saved JPEG compression look. The final JPG saver still runs with 22 OFF.\n- **23 Master post effects** enables the 17–22 chain. OFF skips that chain, with 16 still available separately.\n\nThe three internal prompt switches follow 01–03. Switch 15 was the removed second pass. The three new optional LoRAs are in the main stack and start OFF. Keep 05 OFF for the FP8 preset to use the standard loader. Mila and Flyaways are enabled. Try Detailer-KREA2 by itself if you want extra detail. Describe the real light, fabrics, surroundings and small imperfections in the scene. Ask for a sharp background when it matches the reference. Qwen selects the Q5_K_P GGUF and loads the matching BF16 projector from the same folder for photo prompts."
+        "# What each switch changes\n\n**Prompt controls**\n- **01 Auto prompt** uses the local Qwen model to write the prompt. OFF uses your own text.\n- **02 Use inspiration photo** gives Qwen photo A to describe. OFF uses your text idea. Photo A guides the words only.\n- **03 Apply written edits** adds your written changes when Qwen is using photo A. OFF asks Qwen for the photo description alone.\n- **04 Batch inspiration** uses the batch queue instead of the single photo A. It applies when 01 and 02 are ON.\n\n**Main Krea2 route (14 OFF)**\n- **05 W8A8 loader** switches how the checkpoint is loaded and run. OFF uses the standard loader. It can affect memory use and results.\n- **06 Comfy Kitchen attention** changes how the model calculates attention. It can affect speed, memory and small output details.\n- **07 Tiled VAE decode** converts the generated image in tiles to reduce peak GPU memory. It can take longer and may show seams.\n- **08 Main face / skin detail** reworks the selected areas, such as the face. It can change texture or soften the candid look. Hair is controlled separately inside the detailer.\n- **09 Main eye detail** reworks detected eye areas. It can sharpen eyes or alter their appearance. It uses its eye detector and SAM weights.\n\n**Depth Control route (14 ON)**\n- **10 ControlNet SageAttention** changes the attention implementation for this route. It mainly affects speed and GPU memory.\n- **11 Use local prompt for ControlNet** shares the prompt from the main prompt controls. OFF uses the separate ControlNet text box.\n- **12 ControlNet face / skin detail** reworks selected regions on the Depth Control result.\n- **13 ControlNet eye detail** reworks detected eye areas on the Depth Control result.\n- **14 ControlNet** uses photo B's depth to guide the scene and switches to the Beyondrealism checkpoint and its separate LoRA stack. OFF uses the main RawGirl route. The three internal image switches follow 14 for the base, face and eye stages.\n\n**Refinement and final effects**\n- **16 Skin texture detailer** applies the selected skin-texture finish after either route. Its impact depends on the detailer's strength. It uses SAM3 and the texture model.\n- **17 FameGrid color finish** changes the final colors and tones using that node's saved settings.\n- **18 Realism Injector** adds the simulated capture imperfections enabled inside that node.\n- **19 CRT effects** adds the CRT suite's enabled processing. It can give the image a screen-like finish.\n- **20 Camera look** applies the saved camera-style processing. It is part of the default iPhone look.\n- **21 ISO grain** adds the saved ISO 200 noise texture. It is part of the default look.\n- **22 MoreJPEG** adds the saved JPEG compression look. The final JPG saver still runs with 22 OFF.\n- **23 Master post effects** enables the 17–22 chain. OFF skips that chain, with 16 still available separately.\n\nThe three internal prompt switches follow 01–03. Switch 15 was the removed second pass. The three new optional LoRAs are in the main stack and start OFF. Keep 05 OFF for the FP8 preset to use the standard loader. Mila and Flyaways are enabled. Try Detailer-KREA2 by itself if you want extra detail. Describe the real light, fabrics, surroundings and small imperfections in the scene. Ask for a sharp background when it matches the reference. Qwen selects the Q5_K_P GGUF and loads the matching BF16 projector from the same folder for photo prompts.\n\nColor Correct applies -15 saturation at the end when 23 is ON. Set it to -20 for a stronger effect."
+      ]
+    },
+    {
+      "id": 1366,
+      "type": "ClownsharKSampler_Beta",
+      "pos": [
+        2540,
+        4660
+      ],
+      "size": [
+        420,
+        407
+      ],
+      "flags": {},
+      "order": 132,
+      "mode": 0,
+      "title": "Main pass 2 | Munthe-Kaas / KL optimal / 3",
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 3260
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 3261
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 3262
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 3263
+        },
+        {
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "guides",
+          "type": "GUIDES",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "options",
+          "type": "OPTIONS",
+          "shape": 7,
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "LATENT",
+          "links": [
+            3005,
+            3175
+          ]
+        },
+        {
+          "name": "denoised",
+          "type": "LATENT",
+          "links": null
+        },
+        {
+          "name": "options",
+          "type": "OPTIONS",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ClownsharKSampler_Beta"
+      },
+      "widgets_values": [
+        0.0,
+        "exponential/res_4s_munthe-kaas",
+        "kl_optimal",
+        3,
+        -1,
+        0.27,
+        1.0,
+        109542645839864,
+        "fixed",
+        "standard",
+        true
+      ],
+      "color": "#322",
+      "bgcolor": "#533"
+    },
+    {
+      "id": 1367,
+      "type": "ColorCorrect",
+      "pos": [
+        6500,
+        4400
+      ],
+      "size": [
+        330,
+        225
+      ],
+      "flags": {},
+      "order": 133,
+      "mode": 0,
+      "title": "Final color | saturation -15 (23 ON)",
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 3251
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            3264
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ColorCorrect",
+        "cnr_id": "comfyui-post-processing-nodes",
+        "ver": "1.0.1"
+      },
+      "widgets_values": [
+        0,
+        0,
+        0,
+        0,
+        -15,
+        1
+      ]
+    },
+    {
+      "id": 1368,
+      "type": "ImageScale",
+      "title": "Instagram export | 1080 × 1440 (3:4)",
+      "pos": [
+        6500,
+        4760
+      ],
+      "size": [
+        348,
+        160
+      ],
+      "flags": {},
+      "order": 134,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 3265
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            3253,
+            3259
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageScale"
+      },
+      "widgets_values": [
+        "lanczos",
+        1080,
+        1440,
+        "center"
+      ]
+    },
+    {
+      "id": 1369,
+      "type": "PrimitiveBoolean",
+      "title": "CRT model upscale | OFF for this preset",
+      "pos": [
+        6500,
+        3980
+      ],
+      "size": [
+        340,
+        68
+      ],
+      "flags": {},
+      "order": 135,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            3266
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveBoolean"
+      },
+      "widgets_values": [
+        false
       ]
     }
   ],
@@ -7649,7 +7806,7 @@
     ],
     [
       2793,
-      1196,
+      1281,
       0,
       113,
       2,
@@ -7657,7 +7814,7 @@
     ],
     [
       2794,
-      1196,
+      1281,
       0,
       1191,
       3,
@@ -7833,7 +7990,7 @@
     ],
     [
       3005,
-      1059,
+      1366,
       0,
       14,
       0,
@@ -7854,22 +8011,6 @@
       1179,
       0,
       "IMAGE"
-    ],
-    [
-      3129,
-      1280,
-      0,
-      1281,
-      0,
-      "INT"
-    ],
-    [
-      3130,
-      1280,
-      1,
-      1281,
-      1,
-      "INT"
     ],
     [
       3131,
@@ -8065,7 +8206,7 @@
     ],
     [
       3175,
-      1059,
+      1366,
       0,
       1084,
       0,
@@ -8651,8 +8792,8 @@
       3251,
       1338,
       0,
-      1340,
-      1,
+      1367,
+      0,
       "IMAGE"
     ],
     [
@@ -8665,7 +8806,7 @@
     ],
     [
       3253,
-      1340,
+      1368,
       0,
       22,
       0,
@@ -8697,11 +8838,67 @@
     ],
     [
       3259,
-      1340,
+      1368,
       0,
       46,
       1,
       "IMAGE"
+    ],
+    [
+      3260,
+      1303,
+      0,
+      1366,
+      0,
+      "MODEL"
+    ],
+    [
+      3261,
+      18,
+      0,
+      1366,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      3262,
+      1071,
+      0,
+      1366,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      3263,
+      1059,
+      1,
+      1366,
+      3,
+      "LATENT"
+    ],
+    [
+      3264,
+      1367,
+      0,
+      1340,
+      1,
+      "IMAGE"
+    ],
+    [
+      3265,
+      1340,
+      0,
+      1368,
+      0,
+      "IMAGE"
+    ],
+    [
+      3266,
+      1369,
+      0,
+      1232,
+      1,
+      "BOOLEAN"
     ]
   ],
   "groups": [
@@ -8864,687 +9061,6 @@
   ],
   "definitions": {
     "subgraphs": [
-      {
-        "id": "e9215e72-9549-4dfb-9e90-c510d2e94e14",
-        "version": 1,
-        "state": {
-          "lastGroupId": 80,
-          "lastNodeId": 1286,
-          "lastLinkId": 3151,
-          "lastRerouteId": 142
-        },
-        "revision": 0,
-        "config": {},
-        "name": "Speed Spectral Diff. High Res Sampler",
-        "inputNode": {
-          "id": -10,
-          "bounding": [
-            0,
-            60,
-            132.52734375,
-            290
-          ]
-        },
-        "outputNode": {
-          "id": -20,
-          "bounding": [
-            1085.497265625,
-            60,
-            128,
-            70
-          ]
-        },
-        "inputs": [
-          {
-            "id": "2102de63-b908-47ab-abb7-9eb078185f06",
-            "name": "model",
-            "type": "MODEL",
-            "linkIds": [
-              2443,
-              2444
-            ],
-            "localized_name": "modèle",
-            "pos": [
-              108.52734375,
-              84
-            ]
-          },
-          {
-            "id": "3bd06d08-0a5d-4041-affb-16a9158cf3fb",
-            "name": "positive",
-            "type": "CONDITIONING",
-            "linkIds": [
-              2445
-            ],
-            "localized_name": "positive",
-            "pos": [
-              108.52734375,
-              106
-            ]
-          },
-          {
-            "id": "58c29786-e8f5-4285-a312-76f6a945d4c1",
-            "name": "negative",
-            "type": "CONDITIONING",
-            "linkIds": [
-              2446
-            ],
-            "localized_name": "négative",
-            "pos": [
-              108.52734375,
-              128
-            ]
-          },
-          {
-            "id": "c0777335-c952-46c6-8bf9-fecc441e2979",
-            "name": "latent_image",
-            "type": "LATENT",
-            "linkIds": [
-              2448
-            ],
-            "localized_name": "image_latente",
-            "pos": [
-              108.52734375,
-              150
-            ]
-          },
-          {
-            "id": "e31da148-59fa-491d-a28b-8d2206cc3224",
-            "name": "noise_seed",
-            "type": "INT",
-            "linkIds": [],
-            "pos": [
-              108.52734375,
-              172
-            ]
-          },
-          {
-            "id": "2cf560a5-950e-424b-8717-0adec7f75497",
-            "name": "cfg",
-            "type": "FLOAT",
-            "linkIds": [
-              2782
-            ],
-            "pos": [
-              108.52734375,
-              194
-            ]
-          },
-          {
-            "id": "8e90d2e0-5f70-4d11-954a-53c9fe1d48f3",
-            "name": "steps",
-            "type": "INT",
-            "linkIds": [
-              2783
-            ],
-            "pos": [
-              108.52734375,
-              216
-            ]
-          },
-          {
-            "id": "fd563035-fae1-43c5-a618-2c1f71afae2e",
-            "name": "scheduler",
-            "type": "COMBO",
-            "linkIds": [
-              2784
-            ],
-            "pos": [
-              108.52734375,
-              238
-            ]
-          },
-          {
-            "id": "cea34a74-cdaf-4e78-bc97-f22e985cf7b1",
-            "name": "denoise",
-            "type": "FLOAT",
-            "linkIds": [
-              2785
-            ],
-            "pos": [
-              108.52734375,
-              260
-            ]
-          },
-          {
-            "id": "c31b262d-dbac-4461-863c-9e9ede85abdc",
-            "name": "spectrum_beta",
-            "type": "FLOAT",
-            "linkIds": [
-              2995
-            ],
-            "pos": [
-              108.52734375,
-              282
-            ]
-          },
-          {
-            "id": "343bbad7-a525-4f06-88a4-b1e4129c16dd",
-            "name": "base_sampler",
-            "type": "COMBO",
-            "linkIds": [
-              3073
-            ],
-            "pos": [
-              108.52734375,
-              304
-            ]
-          }
-        ],
-        "outputs": [
-          {
-            "id": "e2bec278-a9d0-4507-ba42-15e026c67007",
-            "name": "output",
-            "type": "LATENT",
-            "linkIds": [
-              2447
-            ],
-            "localized_name": "sortie",
-            "pos": [
-              1109.497265625,
-              84
-            ]
-          }
-        ],
-        "widgets": [],
-        "nodes": [
-          {
-            "id": 1055,
-            "type": "CFGGuider",
-            "pos": [
-              275,
-              801
-            ],
-            "size": [
-              270,
-              98
-            ],
-            "flags": {},
-            "order": 2,
-            "mode": 0,
-            "inputs": [
-              {
-                "localized_name": "modèle",
-                "name": "model",
-                "type": "MODEL",
-                "link": 2444
-              },
-              {
-                "localized_name": "positive",
-                "name": "positive",
-                "type": "CONDITIONING",
-                "link": 2445
-              },
-              {
-                "localized_name": "négative",
-                "name": "negative",
-                "type": "CONDITIONING",
-                "link": 2446
-              },
-              {
-                "localized_name": "cfg",
-                "name": "cfg",
-                "type": "FLOAT",
-                "widget": {
-                  "name": "cfg"
-                },
-                "link": 2782
-              }
-            ],
-            "outputs": [
-              {
-                "localized_name": "GUIDE",
-                "name": "GUIDER",
-                "type": "GUIDER",
-                "links": [
-                  2440
-                ]
-              }
-            ],
-            "properties": {
-              "cnr_id": "comfy-core",
-              "ver": "0.27.0",
-              "Node name for S&R": "CFGGuider",
-              "ue_properties": {
-                "widget_ue_connectable": {},
-                "input_ue_unconnectable": {},
-                "version": "7.5.2"
-              }
-            },
-            "widgets_values": [
-              1
-            ],
-            "widgets_values_named": {
-              "cfg": 1
-            },
-            "color": "#223",
-            "bgcolor": "#335"
-          },
-          {
-            "id": 1056,
-            "type": "SamplerCustomAdvanced",
-            "pos": [
-              685.003515625,
-              60
-            ],
-            "size": [
-              275.49375,
-              106
-            ],
-            "flags": {},
-            "order": 3,
-            "mode": 0,
-            "inputs": [
-              {
-                "localized_name": "bruit",
-                "name": "noise",
-                "type": "NOISE",
-                "link": 2439
-              },
-              {
-                "localized_name": "guide",
-                "name": "guider",
-                "type": "GUIDER",
-                "link": 2440
-              },
-              {
-                "localized_name": "échantillonneur",
-                "name": "sampler",
-                "type": "SAMPLER",
-                "link": 2774
-              },
-              {
-                "localized_name": "sigmas",
-                "name": "sigmas",
-                "type": "SIGMAS",
-                "link": 2442
-              },
-              {
-                "localized_name": "image_latente",
-                "name": "latent_image",
-                "type": "LATENT",
-                "link": 2448
-              }
-            ],
-            "outputs": [
-              {
-                "localized_name": "sortie",
-                "name": "output",
-                "type": "LATENT",
-                "links": [
-                  2447
-                ]
-              },
-              {
-                "localized_name": "sortie_débruitée",
-                "name": "denoised_output",
-                "type": "LATENT",
-                "links": []
-              }
-            ],
-            "properties": {
-              "cnr_id": "comfy-core",
-              "ver": "0.27.0",
-              "Node name for S&R": "SamplerCustomAdvanced",
-              "ue_properties": {
-                "widget_ue_connectable": {},
-                "input_ue_unconnectable": {},
-                "version": "7.5.2"
-              }
-            },
-            "color": "#2a363b",
-            "bgcolor": "#3f5159"
-          },
-          {
-            "id": 1057,
-            "type": "RandomNoise",
-            "pos": [
-              275,
-              443
-            ],
-            "size": [
-              270,
-              82
-            ],
-            "flags": {},
-            "order": 0,
-            "mode": 0,
-            "inputs": [],
-            "outputs": [
-              {
-                "localized_name": "BRUIT",
-                "name": "NOISE",
-                "type": "NOISE",
-                "links": [
-                  2439
-                ]
-              }
-            ],
-            "properties": {
-              "cnr_id": "comfy-core",
-              "ver": "0.27.0",
-              "Node name for S&R": "RandomNoise",
-              "ue_properties": {
-                "widget_ue_connectable": {},
-                "input_ue_unconnectable": {},
-                "version": "7.5.2"
-              }
-            },
-            "widgets_values": [
-              109542645839864,
-              "fixed"
-            ],
-            "widgets_values_named": {
-              "noise_seed": 109542645839864,
-              "control_after_generate": "fixed"
-            },
-            "color": "#223",
-            "bgcolor": "#335"
-          },
-          {
-            "id": 1054,
-            "type": "BasicScheduler",
-            "pos": [
-              275,
-              610
-            ],
-            "size": [
-              270,
-              106
-            ],
-            "flags": {},
-            "order": 1,
-            "mode": 0,
-            "inputs": [
-              {
-                "localized_name": "modèle",
-                "name": "model",
-                "type": "MODEL",
-                "link": 2443
-              },
-              {
-                "localized_name": "planificateur",
-                "name": "scheduler",
-                "type": "COMBO",
-                "widget": {
-                  "name": "scheduler"
-                },
-                "link": 2784
-              },
-              {
-                "localized_name": "étapes",
-                "name": "steps",
-                "type": "INT",
-                "widget": {
-                  "name": "steps"
-                },
-                "link": 2783
-              },
-              {
-                "localized_name": "débruitage",
-                "name": "denoise",
-                "type": "FLOAT",
-                "widget": {
-                  "name": "denoise"
-                },
-                "link": 2785
-              }
-            ],
-            "outputs": [
-              {
-                "localized_name": "SIGMAS",
-                "name": "SIGMAS",
-                "type": "SIGMAS",
-                "links": [
-                  2442
-                ]
-              }
-            ],
-            "properties": {
-              "cnr_id": "comfy-core",
-              "ver": "0.27.0",
-              "Node name for S&R": "BasicScheduler",
-              "ue_properties": {
-                "widget_ue_connectable": {},
-                "input_ue_unconnectable": {},
-                "version": "7.5.2"
-              }
-            },
-            "widgets_values": [
-              "simple",
-              8,
-              1
-            ],
-            "widgets_values_named": {
-              "scheduler": "simple",
-              "steps": 8,
-              "denoise": 1
-            },
-            "color": "#223",
-            "bgcolor": "#335"
-          },
-          {
-            "id": 1184,
-            "type": "AiorbustSpeedHDSampler",
-            "pos": [
-              275,
-              60
-            ],
-            "size": [
-              285.003515625,
-              298
-            ],
-            "flags": {},
-            "order": 4,
-            "mode": 0,
-            "inputs": [
-              {
-                "localized_name": "base_sampler",
-                "name": "base_sampler",
-                "type": "COMBO",
-                "widget": {
-                  "name": "base_sampler"
-                },
-                "link": 3073
-              },
-              {
-                "localized_name": "spectrum_beta",
-                "name": "spectrum_beta",
-                "type": "FLOAT",
-                "widget": {
-                  "name": "spectrum_beta"
-                },
-                "link": 2995
-              }
-            ],
-            "outputs": [
-              {
-                "localized_name": "sampler",
-                "name": "sampler",
-                "type": "SAMPLER",
-                "links": [
-                  2774
-                ]
-              }
-            ],
-            "properties": {
-              "cnr_id": "comfyui_fearnworksnodes",
-              "ver": "0.1.2",
-              "Node name for S&R": "AiorbustSpeedHDSampler",
-              "ue_properties": {
-                "widget_ue_connectable": {},
-                "input_ue_unconnectable": {},
-                "version": "7.6"
-              }
-            },
-            "widgets_values": [
-              "euler_ancestral",
-              "dwt",
-              "delta_optimal",
-              "custom",
-              "0.5,1.0",
-              0.01,
-              "0.85",
-              203.615097,
-              1.37,
-              1183768150,
-              "fixed"
-            ],
-            "widgets_values_named": {
-              "base_sampler": "euler_ancestral",
-              "transform": "dwt",
-              "mode": "delta_optimal",
-              "model_preset": "custom",
-              "scales": "0.5,1.0",
-              "delta": 0.01,
-              "manual_sigmas": "0.85",
-              "spectrum_A": 203.615097,
-              "spectrum_beta": 1.37,
-              "seed": 1183768150,
-              "control_after_generate": "fixed"
-            },
-            "color": "#3d2008",
-            "bgcolor": "#1c1209",
-            "boxcolor": "#e87a20"
-          }
-        ],
-        "groups": [],
-        "links": [
-          {
-            "id": 2439,
-            "origin_id": 1057,
-            "origin_slot": 0,
-            "target_id": 1056,
-            "target_slot": 0,
-            "type": "NOISE"
-          },
-          {
-            "id": 2440,
-            "origin_id": 1055,
-            "origin_slot": 0,
-            "target_id": 1056,
-            "target_slot": 1,
-            "type": "GUIDER"
-          },
-          {
-            "id": 2442,
-            "origin_id": 1054,
-            "origin_slot": 0,
-            "target_id": 1056,
-            "target_slot": 3,
-            "type": "SIGMAS"
-          },
-          {
-            "id": 2443,
-            "origin_id": -10,
-            "origin_slot": 0,
-            "target_id": 1054,
-            "target_slot": 0,
-            "type": "MODEL"
-          },
-          {
-            "id": 2444,
-            "origin_id": -10,
-            "origin_slot": 0,
-            "target_id": 1055,
-            "target_slot": 0,
-            "type": "MODEL"
-          },
-          {
-            "id": 2445,
-            "origin_id": -10,
-            "origin_slot": 1,
-            "target_id": 1055,
-            "target_slot": 1,
-            "type": "CONDITIONING"
-          },
-          {
-            "id": 2446,
-            "origin_id": -10,
-            "origin_slot": 2,
-            "target_id": 1055,
-            "target_slot": 2,
-            "type": "CONDITIONING"
-          },
-          {
-            "id": 2448,
-            "origin_id": -10,
-            "origin_slot": 3,
-            "target_id": 1056,
-            "target_slot": 4,
-            "type": "LATENT"
-          },
-          {
-            "id": 2447,
-            "origin_id": 1056,
-            "origin_slot": 0,
-            "target_id": -20,
-            "target_slot": 0,
-            "type": "LATENT"
-          },
-          {
-            "id": 2774,
-            "origin_id": 1184,
-            "origin_slot": 0,
-            "target_id": 1056,
-            "target_slot": 2,
-            "type": "SAMPLER"
-          },
-          {
-            "id": 2782,
-            "origin_id": -10,
-            "origin_slot": 5,
-            "target_id": 1055,
-            "target_slot": 3,
-            "type": "FLOAT"
-          },
-          {
-            "id": 2783,
-            "origin_id": -10,
-            "origin_slot": 6,
-            "target_id": 1054,
-            "target_slot": 2,
-            "type": "INT"
-          },
-          {
-            "id": 2784,
-            "origin_id": -10,
-            "origin_slot": 7,
-            "target_id": 1054,
-            "target_slot": 1,
-            "type": "COMBO"
-          },
-          {
-            "id": 2785,
-            "origin_id": -10,
-            "origin_slot": 8,
-            "target_id": 1054,
-            "target_slot": 3,
-            "type": "FLOAT"
-          },
-          {
-            "id": 2995,
-            "origin_id": -10,
-            "origin_slot": 9,
-            "target_id": 1184,
-            "target_slot": 1,
-            "type": "FLOAT"
-          },
-          {
-            "id": 3073,
-            "origin_id": -10,
-            "origin_slot": 10,
-            "target_id": 1184,
-            "target_slot": 0,
-            "type": "COMBO"
-          }
-        ],
-        "extra": {
-          "ue_links": [],
-          "links_added_by_ue": [],
-          "pixaromaGroups": []
-        }
-      },
       {
         "id": "83eabd7a-e7c4-4a15-bf06-fc8fe9be33f1",
         "version": 1,

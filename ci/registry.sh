@@ -4,6 +4,18 @@ manifest_digest() {
     jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))'
 }
 
+amd64_ref() {
+  local ref="$1" digest
+  digest=$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$ref" |
+    jq -er '
+      if has("manifests") then
+        [.manifests[] | select(.platform.os=="linux" and .platform.architecture=="amd64") | .digest]
+        | if length == 1 then .[0] else error("Expected one linux/amd64 manifest") end
+      else .digest end | select(test("^sha256:[0-9a-f]{64}$"))
+    ')
+  printf '%s@%s\n' "${ref%@*}" "$digest"
+}
+
 amd64_manifest() {
   local ref="$1" output="$2" platform
   docker buildx imagetools inspect --raw "$ref" > "$output"

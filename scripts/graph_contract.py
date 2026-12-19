@@ -72,6 +72,30 @@ def check_prompt(source, compiled):
         assert got["class_type"]==original[node]["type"]
         assert got["inputs"][field]==original[node]["widgets_values"][0], (node,field)
     assert compiled["1236"]["inputs"]["weight_dtype"]=="default"
+    first, second = compiled["1059"], compiled["1366"]
+    for sampler, expected in ((first, ("linear/euler", "beta", 12, 1.0)),
+                              (second, ("exponential/res_4s_munthe-kaas", "kl_optimal", 3, 0.27))):
+        assert sampler["class_type"] == "ClownsharKSampler_Beta"
+        assert tuple(sampler["inputs"][key] for key in ("sampler_name","scheduler","steps","denoise")) == expected
+    assert second["inputs"]["latent_image"] == ["1059", 1]
+    assert all(compiled[str(node)]["inputs"]["samples"] == ["1366", 0] for node in (14,1084))
+    correction = compiled["1367"]
+    assert correction["class_type"] == "ColorCorrect"
+    assert correction["inputs"]["saturation"] == -15
+    assert compiled["1340"]["inputs"]["on_true"] == ["1367", 0]
+    fixed = compiled["1281"]["inputs"]
+    assert (fixed["width"], fixed["height"], fixed["batch_size"]) == (1088, 1440, 1)
+    assert all(compiled[str(node)]["inputs"]["latent_image"] == ["1281", 0] for node in (1059,1191))
+    assert compiled["113"]["inputs"]["latent"] == ["1281", 0]
+    final = compiled["1368"]["inputs"]
+    assert (final["width"], final["height"], final["crop"], final["image"]) == (1080, 1440, "center", ["1340", 0])
+    assert compiled["22"]["inputs"]["images"] == ["1368", 0]
+    assert compiled["22"]["inputs"]["format"] == "JPEG"
+    # The comparer is frontend-only, so verify its wire in the serialized graph.
+    preview_input = next(slot for slot in original[46]["inputs"] if slot["name"] == "image_b")
+    assert next(link for link in source["links"] if link[0] == preview_input["link"])[1:5] == [1368, 0, 46, 1]
+    assert compiled["1232"]["inputs"]["enable_upscale"] == ["1369", 0]
+    assert compiled["1369"]["inputs"]["value"] is False
     assert compiled["1253"]["inputs"]["texture_model"]=="auto (1xSkinContrast-High-SuperUltraCompact)"
     assert compiled["1253"]["inputs"]["skin_detail_amount"]==0.0
     for node in (17,1202):

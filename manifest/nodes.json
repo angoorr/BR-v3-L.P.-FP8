@@ -195,7 +195,7 @@
     "scope": "root",
     "id": 1196,
     "type": "83eabd7a-e7c4-4a15-bf06-fc8fe9be33f1",
-    "mode": 0,
+    "mode": 2,
     "pack": "ComfyUI",
     "kind": "subgraph"
   },
@@ -433,14 +433,6 @@
   },
   {
     "scope": "root",
-    "id": 1059,
-    "type": "e9215e72-9549-4dfb-9e90-c510d2e94e14",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "subgraph"
-  },
-  {
-    "scope": "root",
     "id": 17,
     "type": "Power Lora Loader (rgthree)",
     "mode": 0,
@@ -459,7 +451,7 @@
     "scope": "root",
     "id": 1280,
     "type": "AiorbustResolutionMP",
-    "mode": 0,
+    "mode": 2,
     "pack": "AIO-Bust-BeyondReality-local",
     "kind": "backend"
   },
@@ -952,46 +944,6 @@
     "kind": "frontend"
   },
   {
-    "scope": "Speed Spectral Diff. High Res Sampler",
-    "id": 1055,
-    "type": "CFGGuider",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Speed Spectral Diff. High Res Sampler",
-    "id": 1056,
-    "type": "SamplerCustomAdvanced",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Speed Spectral Diff. High Res Sampler",
-    "id": 1057,
-    "type": "RandomNoise",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Speed Spectral Diff. High Res Sampler",
-    "id": 1054,
-    "type": "BasicScheduler",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "Speed Spectral Diff. High Res Sampler",
-    "id": 1184,
-    "type": "AiorbustSpeedHDSampler",
-    "mode": 0,
-    "pack": "AIO-Bust-BeyondReality-local",
-    "kind": "backend"
-  },
-  {
     "scope": "Resolution & Aspect Ratio",
     "id": 1192,
     "type": "Int",
@@ -1438,5 +1390,45 @@
     "mode": 0,
     "pack": "ComfyUI",
     "kind": "frontend"
+  },
+  {
+    "scope": "root",
+    "id": 1059,
+    "type": "ClownsharKSampler_Beta",
+    "mode": 0,
+    "pack": "RES4LYF",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1366,
+    "type": "ClownsharKSampler_Beta",
+    "mode": 0,
+    "pack": "RES4LYF",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1367,
+    "type": "ColorCorrect",
+    "mode": 0,
+    "pack": "ComfyUI-post-processing-nodes",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1368,
+    "type": "ImageScale",
+    "mode": 0,
+    "kind": "backend",
+    "pack": "ComfyUI"
+  },
+  {
+    "scope": "root",
+    "id": 1369,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "kind": "backend",
+    "pack": "ComfyUI"
   }
 ]

@@ -1,5 +1,29 @@
 # Validation record
 
+## Final package model audit
+
+CivitAI metadata matched the locked byte count and SHA-256 for RawGirl V2 and the three added LoRAs. Version 3338923 identifies RawGirl as v2.0 FP8, and the locked file ID is 3286313. Hugging Face's pinned revision matched the exact Qwen 3.8 27B Q5_K_P and BF16 projector filenames, byte counts and SHA-256. Anonymous probes to both CivitAI domains returned HTTP 401 for Smartphone Slider and Detailed Emotions. The Bettershi source returned HTTP 206 with the exact total on a nonzero range. The installer still verifies the response range and final file before publishing it. [RawGirl metadata](https://civitai.com/api/v1/model-versions/3338923) · [Qwen metadata](https://huggingface.co/api/models/HauhauCS/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-MTP-GGUF/revision/993a5971fda8f30dd1b7eb2654792ba4415c7460?blobs=true)
+
+The final manifest has 29 fixed assets and 86 fresh ranges. Mila brings the plan to 30 assets and 88 ranges under the 96-connection ceiling. The local scheduler test admitted all 88 requests together and the startup test checked that the three LoRAs queue after Mila, ahead of background models, while the manual readiness gate can finish with a styling LoRA still pending. Source validation, 59 script tests, four image-layer tests and Actions linting passed. Chromium imported and reopened the workflow against the pinned ComfyUI CPU fixture. The backend discovered all 29 fixed filenames using placeholder files and validated the manual and Qwen routes with optional files absent. Docker publication, authorized CivitAI payload downloads and RunPod execution remain pending. The 1080 × 1440 JPEG workflow, Dockerfile and zstd level 10 build workflow are byte-identical to the previous Instagram package.
+
+## Fixed Instagram JPEG output
+
+The previous 1600 × 2784 main canvas and separate 1920-long-side ControlNet canvas now share a fixed 1088 × 1440 latent. The final ComfyUI size node sets the JPEG and its final preview to 1080 × 1440 even when the master effects are bypassed. The optional CRT pixel upscaler's input is wired off. Samplers, denoising, model choices, Color Correct, and JPEG settings stay as in the source build. Model files, startup, CI, and image compression are byte-identical. Browser assertions check the render-size wiring, export size, JPEG format, and the disabled upscale input.
+
+## Two-pass sampler and Color Correct
+
+The source workflow was byte-identical to the workflow in the delivered zstd template. The edit replaces only the main spectral sampler, rewires final effects and updates the related canvas notes. The asset lock, model installer, startup, Dockerfile and Actions workflow are preserved. The separate Depth Control sampler, Qwen and LoRA controls, VAE decode choices and final JPEG settings stay in place. The sampler's second pass stays in latent space, with one decode path as before.
+
+The pinned RES4LYF selector spells the requested sampler `exponential/res_4s_munthe-kaas`. The pinned peer provides `linear/euler`, `beta` and `kl_optimal`. The project uses -15 saturation from the screenshot range and 0.27 denoise from the linked setup. [Pinned RES4LYF source](https://github.com/ClownsharkBatwing/RES4LYF/blob/119679d8d8d26e6db52757e705488abb6399d7d4/beta/rk_coefficients_beta.py) · [Color Correct source](https://github.com/EllangoK/ComfyUI-post-processing-nodes/blob/c49a05254795403648f2c1774b6f5ea39f96e7d5/post_processing/color_correct.py)
+
+## Six layers above CUDA and zstd level 10
+
+The reference gzip release has 21 manifest entries and 5,609,777,120 compressed bytes. Its five largest layers total 5,033,022,340 bytes. A local test on prefixes of those layers and one complete Caddy layer found native zstd level 10 generated 23.47 MB versus 30.91 MB for gzip level 9, and decoded locally in 261 ms versus 698 ms. Sample results are neither a full BuildKit export measurement nor a RunPod startup measurement.
+
+The candidate retains the seven uncompressed NVIDIA CUDA layer hashes, adds four runtime layers, and ships project files and validated evidence as two release layers. CI verifies the media type and count and checks the runtime's ordered descriptors before promoting. The first build forces zstd conversion on the inherited CUDA blobs. Subsequent releases reuse that base by digest. BuildKit groups requested zstd level 10 into its highest preset. The exact compressed candidate must also pass a Linux Docker pull and smoke test before promotion. [BuildKit compression options](https://docs.docker.com/build/exporters/#compression) · [OCI layer semantics](https://github.com/opencontainers/image-spec/blob/main/layer.md)
+
+This is a packaging-only change. Files and dependencies from the reference runtime are assembled into different layers. Runtime tests retain the venv layout and SHA-256 checks. The entrypoint changes to the same working directory before replacing the shell with the original supervisor. Workflow, model and service files are preserved. Full published size and RunPod worker startup remain to be measured. [Docker zstd support](https://docs.docker.com/engine/release-notes/23.0/)
+
 ## Reuse the published runtime layers
 
 The earlier INT8 and FP8 releases reused seven image blobs totaling 141.96 MB. The FP8 image required 5.475 GB of different compressed blobs. Its Python/CUDA and llama.cpp blobs accounted for 5.039 GB of that change. Tar samples showed changed mtimes in all five large layers, including unchanged sampled binaries. The new release path pins the runtime by registry digest so workflow changes no longer depend on rebuilding those layers reproducibly. [Layer identity and caching](https://docs.docker.com/learn/content/how-image-layers-and-the-build-cache-work/) · [Docker timestamp behavior](https://docs.docker.com/build/building/reproducible-builds/#set-build-timestamps)

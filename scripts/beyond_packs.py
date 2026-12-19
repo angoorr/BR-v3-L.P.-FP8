@@ -12,6 +12,7 @@ CV = {"opencv-python", "opencv-python-headless", "opencv-contrib-python", "openc
 CV_PACKS = {"ComfyUI-KJNodes", "ComfyUI-Impact-Pack", "ComfyUI-Impact-Subpack",
             "comfyui_controlnet_aux", "RES4LYF"}
 SCOPED = {
+    "ComfyUI-post-processing-nodes": ("post_processing.color_correct", "ColorCorrect", "ColorCorrect", "Color Correct"),
     "CRT-Nodes": ("py.crt_post_process_node", "CRTPostProcessNode", "CRT Post-Process Suite", "Post-Process Suite (CRT)"),
     "ComfyUI_LayerStyle_Advance": ("py.human_parts_ultra", "LS_HumanPartsUltra", "LayerMask: HumanPartsUltra", "LayerMask: Human Parts Ultra(Advance)"),
 }

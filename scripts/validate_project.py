@@ -12,7 +12,7 @@ def read(relative):
 workflow_path=ROOT/"workflows"/WORKFLOW_NAME
 raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-expected_sha256="33a24f73b8304d3eebc49ea7c748d19940ca5b9810dec8ec49906b542689d3fc"
+expected_sha256="5183ec729989be9b0dc7c05aac880efa0e63f4372ba76307d9587b939022e39b"
 actual_sha256=hashlib.sha256(raw).hexdigest()
 if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
     raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
@@ -20,18 +20,19 @@ if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
                      f"and {audit['sha256']} in the manifest. Commit both from the same ZIP.")
 graph=json.loads(raw)
 scopes=list(stages(graph))
-assert len(scopes)==6
-assert sum(len(g["nodes"]) for g in scopes)==180
-assert sum(len(g["links"]) for g in scopes)==305
+assert len(scopes)==5
+assert sum(len(g["nodes"]) for g in scopes)==179
+assert sum(len(g["links"]) for g in scopes)==294
 topology(graph)
 switches = {n["id"]: n["widgets_values"][0] for n in graph["nodes"] if n["type"] == "PrimitiveBoolean"}
-assert len(switches) == 22
+assert len(switches) == 23
+assert switches[1369] is False
 assert {node for node, enabled in switches.items() if enabled} == {1302, 1310, 1333, 1335, 1339}
 fingerprint={(g.get("name","root"),n["id"],n["type"],n["mode"]) for g in scopes for n in g["nodes"]}
 nodes=read("manifest/nodes.json")
 assert fingerprint=={(n["scope"],n["id"],n["type"],n["mode"]) for n in nodes}
 assets=read("manifest/assets.lock.json")
-assert len(assets)==len({a["destination"] for a in assets})==26
+assert len(assets)==len({a["destination"] for a in assets})==29
 prohibited={"breast_size_v2_krea2_loraholic.safetensors","ass_v2_krea2_loraholic.safetensors","k41ajnkv2_000002750.safetensors"}
 assert all(x.encode() not in raw for x in prohibited)
 for a in assets:
@@ -40,6 +41,17 @@ for a in assets:
     assert len(bytes.fromhex(a["sha256"]))==32 and a["bytes"]>0
     assert all(u.startswith("https://") for u in a["urls"])
     assert a["nodes"] and set(a["nodes"])<={entry["id"] for entry in nodes}
+download_only = {
+    "smartphone_slider": ("krea-smartphone-photo-slider.safetensors", "3151907?fileId=3032561"),
+    "detailed_emotions": ("Emotions V1.safetensors", "3193133?fileId=3074188"),
+    "bettershi": ("bettershi.safetensors", "3288922?fileId=3173333"),
+}
+for asset_id, (filename, source) in download_only.items():
+    asset = next(a for a in assets if a["id"] == asset_id)
+    assert asset["destination"] == f"loras/{filename}" and asset["nodes"] == [17]
+    assert asset["urls"][0] == f"https://civitai.red/api/download/models/{source}"
+    assert filename.encode() not in raw
+
 raw_asset=next(a for a in assets if a["id"]=="raw")
 flyaways=next(a for a in assets if a["id"]=="flyaways")
 beyond=next(a for a in assets if a["id"]=="beyond")
@@ -87,7 +99,7 @@ assert {x["lora"] for x in main_loras if isinstance(x, dict) and x.get("on")} ==
     "mila-volkov.safetensors", "SchmusRealism_Flyaways.safetensors",
 }
 packs=read("manifest/packs.json")
-assert len(packs)==20 and len({p["name"] for p in packs})==20
+assert len(packs)==21 and len({p["name"] for p in packs})==21
 assert {n["pack"] for n in nodes}<={p["name"] for p in packs}|{"ComfyUI","AIO-Bust-BeyondReality-local"}
 assert all(len(bytes.fromhex(p["sha256"]))==32 for p in packs)
 assert len(read("manifest/llama-release.json"))==2
@@ -110,15 +122,19 @@ runtime, project = stages_text.split("FROM scratch AS project-files\n", 1)
 assert assembly.count("python /tmp/patch_frontend.py") == 1
 assert assembly.index("-r /tmp/pack-requirements.txt") < assembly.index("python /tmp/patch_frontend.py")
 assert assembly.index("python /tmp/patch_frontend.py") < assembly.index("> /runtime.SHA256")
-assert runtime.count("COPY --from=assembled") == 5
-assert all(f"COPY --from=assembled /runtime-parts/{index}/ /opt/venv/" in runtime for index in range(3))
+assert runtime.count("COPY --from=assembled") == 2
+assert runtime.count("\nRUN ") == 1
+assert "WORKDIR " not in runtime
+assert "COPY --from=assembled /runtime-parts/0/ /opt/venv/" in runtime
+assert "source=/runtime-parts/1,target=/tmp/venv-payload" in runtime
 assert "COPY --from=assembled /opt/venv/ /opt/venv/" in runtime
-assert "COPY --from=assembled /opt/ComfyUI/ /opt/ComfyUI/" in runtime
+assert "cp -a /tmp/comfy-payload/. /opt/ComfyUI/" in runtime
 assert all(item in runtime for item in ("sha256sum --quiet", "pip check", "python /tmp/check_pack_runtime.py"))
 assert "-r /tmp/pack-requirements.txt" not in runtime
 assert "COPY --from=project-files" not in runtime
 assert "ARG RUNTIME_BASE=runtime-base" in assembly
 assert "FROM ${RUNTIME_BASE} AS runtime\nCOPY --from=project-files / /" in project
+assert "cd /opt/ComfyUI && exec /opt/venv/bin/python" in project
 assert "FROM runtime AS production\nCOPY --from=checked /release/" in project
 
-print("Verified friendly workflow, 180 nodes, 305 links, raw iPhone defaults and package structure.")
+print("Verified friendly workflow, 179 nodes, 294 links, raw iPhone defaults and package structure.")
