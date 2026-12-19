@@ -8,7 +8,7 @@ The default canvas has 1.57 million pixels, versus 4.45 million at the former 16
 
 ## Two-pass RawGirl preset
 
-The main RawGirl route uses two ClownsharKSampler Beta passes with a shared RawGirl V2 FP8 checkpoint, fixed seed, CFG 1 and eta 0.5. Both schedule 15 steps. Pass 1 executes 12 Euler/beta steps at denoise 1 and uses Mila at 1.0 plus Smartphone Slider at 1.5. Pass 2 executes 3 RES 4s Munthe-Kaas/KL optimal steps at denoise 0.27, receives the denoised latent from pass 1, and uses its own Mila-only model and prompt conditioning. The saved text box stays in manual mode. The separate Depth Control sampler keeps its settings. [Gallery workflow metadata](https://civitai.red/api/v1/model-versions/3151907)
+The main RawGirl route uses two ClownsharKSampler Beta passes with a shared RawGirl V2 FP8 checkpoint, fixed seed, CFG 1 and eta 0. Pass 1 completes all 12 Euler/beta steps at denoise 1 and uses Mila at 1.0 plus Smartphone Slider at 1.5. Pass 2 completes all 3 RES 4s Munthe-Kaas/KL optimal steps at denoise 0.27, receives the denoised latent from pass 1, and uses its own Mila-only model and prompt conditioning. Both set steps_to_run to -1 so the schedule can reach zero before decode. The saved text box stays in manual mode. The separate Depth Control sampler keeps its settings. [Gallery workflow metadata](https://civitai.red/api/v1/model-versions/3151907)
 
 Color Correct is the last effect when **23 Master post effects** is ON. It starts at saturation -15. Temperature, hue, brightness and contrast stay at zero, with gamma at 1. Lower saturation to -20 for a stronger effect. Turning 23 OFF bypasses the entire final-effects chain, including Color Correct. The base preview remains before the effects. The final JPEG and final comparison image use the corrected result when 23 is ON.
 
@@ -103,7 +103,7 @@ All 29 fixed assets are hash-locked. RawGirl, SkinDetails and Real 3D use the ex
 
 | Added file in `models/loras/` | Exact bytes | CivitAI metadata and access |
 | --- | ---: | --- |
-| `krea-smartphone-photo-slider.safetensors` | 28,627,768 | File 3032561. Requires authorized `CIVITAI_TOKEN`. [Version metadata](https://civitai.com/api/v1/model-versions/3151907) |
+| `krea-smartphone-photo-slider.safetensors` | 28,627,768 | File 3032561. CivitAI is primary, with the creator’s byte-identical public Hugging Face fallback. [Version metadata](https://civitai.com/api/v1/model-versions/3151907) · [Creator fallback](https://huggingface.co/reverentelusarca/elusarcas-krea2-smartphone-photography-lora/resolve/de7c66a2f0078d2c17bcc02b1802f3e84104f285/krea-smartphone-photo-slider.safetensors) |
 | `Emotions V1.safetensors` | 228,588,936 | File 3074188. Requires authorized `CIVITAI_TOKEN`. [Version metadata](https://civitai.com/api/v1/model-versions/3193133) |
 | `bettershi.safetensors` | 228,587,784 | Local name for CivitAI file 3173333. The anonymous nonzero range probe returned HTTP 206. [Version metadata](https://civitai.com/api/v1/model-versions/3288922) |
 

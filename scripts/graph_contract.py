@@ -77,8 +77,8 @@ def check_prompt(source, compiled):
                               (second, ("exponential/res_4s_munthe-kaas", "kl_optimal", 3, 0.27))):
         assert sampler["class_type"] == "ClownsharKSampler_Beta"
         inputs = sampler["inputs"]
-        assert tuple(inputs[key] for key in ("sampler_name", "scheduler", "steps_to_run", "denoise")) == expected
-        assert (inputs["steps"], inputs["eta"], inputs["cfg"]) == (15, 0.5, 1.0)
+        assert tuple(inputs[key] for key in ("sampler_name", "scheduler", "steps", "denoise")) == expected
+        assert (inputs["steps_to_run"], inputs["eta"], inputs["cfg"]) == (-1, 0.0, 1.0), "Finish the noise schedule before decoding"
     assert first["inputs"]["seed"] == second["inputs"]["seed"]
     assert first["inputs"]["model"] == ["1303", 0]
     assert second["inputs"]["model"] == ["1373", 0]

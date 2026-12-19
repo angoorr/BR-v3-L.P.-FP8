@@ -12,7 +12,7 @@ def read(relative):
 workflow_path=ROOT/"workflows"/WORKFLOW_NAME
 raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-expected_sha256="dd416f43f05dcd22aae9dbd5fac5bd04140c39c826102dd94fe47c65d16eda4d"
+expected_sha256="100b454e01b7d222b04bf0254bdfb30edb32007167ab77046ff1c82d0a449d8b"
 actual_sha256=hashlib.sha256(raw).hexdigest()
 if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
     raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
@@ -24,6 +24,14 @@ assert len(scopes)==5
 assert sum(len(g["nodes"]) for g in scopes)==185
 assert sum(len(g["links"]) for g in scopes)==304
 topology(graph)
+main_nodes = {node["id"]: node for node in graph["nodes"]}
+for node_id, sampler, scheduler, steps, denoise in (
+    (1059, "linear/euler", "beta", 12, 1.0),
+    (1366, "exponential/res_4s_munthe-kaas", "kl_optimal", 3, 0.27),
+):
+    node = main_nodes[node_id]
+    assert node["type"] == "ClownsharKSampler_Beta"
+    assert node["widgets_values"][:7] == [0.0, sampler, scheduler, steps, -1, denoise, 1.0], node_id
 switches = {n["id"]: n["widgets_values"][0] for n in graph["nodes"] if n["type"] == "PrimitiveBoolean"}
 assert len(switches) == 23
 assert switches[1369] is False
@@ -51,6 +59,12 @@ for asset_id, (filename, source) in download_only.items():
     assert asset["destination"] == f"loras/{filename}" and asset["nodes"] == [17]
     assert asset["urls"][0] == f"https://civitai.red/api/download/models/{source}"
     assert (filename.encode() in raw) == (asset_id == "smartphone_slider")
+
+slider=next(a for a in assets if a["id"]=="smartphone_slider")
+assert slider["anonymous_urls"] == [slider["urls"][1]]
+assert slider["urls"][1] == "https://huggingface.co/reverentelusarca/elusarcas-krea2-smartphone-photography-lora/resolve/de7c66a2f0078d2c17bcc02b1802f3e84104f285/krea-smartphone-photo-slider.safetensors"
+assert slider["bytes"] == 28_627_768
+assert slider["sha256"] == "6468a57747ee8953036aedc28eba2034ad6355789151f4f85ef63260ed3fa2ce"
 
 raw_asset=next(a for a in assets if a["id"]=="raw")
 flyaways=next(a for a in assets if a["id"]=="flyaways")

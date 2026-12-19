@@ -3559,7 +3559,7 @@
       "flags": {},
       "order": 80,
       "mode": 0,
-      "title": "Main pass 1 | Euler / beta / 12 of 15",
+      "title": "Main pass 1 | Euler / beta / 12 complete",
       "inputs": [
         {
           "name": "model",
@@ -3623,11 +3623,11 @@
         "Node name for S&R": "ClownsharKSampler_Beta"
       },
       "widgets_values": [
-        0.5,
+        0.0,
         "linear/euler",
         "beta",
-        15,
         12,
+        -1,
         1,
         1.0,
         109542645839864,
@@ -7092,7 +7092,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "Pass 1 uses Mila + Smartphone Slider. Pass 2 receives its denoised latent and uses Mila only. Both nodes schedule 15 steps, execute 12 and 3 respectively, and use eta 0.5. The final JPEG is 1080 × 1440."
+        "Pass 1 uses Mila + Smartphone Slider and finishes 12 Euler steps. Pass 2 takes its denoised latent, uses Mila only and finishes all 3 Munthe-Kaas steps. Both use eta 0. The VAE receives the completed latent. Final export is 1080 × 1440 JPEG."
       ]
     },
     {
@@ -7325,7 +7325,7 @@
       "flags": {},
       "order": 132,
       "mode": 0,
-      "title": "Main pass 2 | Munthe-Kaas / KL optimal / 3 of 15",
+      "title": "Main pass 2 | Munthe-Kaas / KL optimal / 3 complete",
       "inputs": [
         {
           "name": "model",
@@ -7390,11 +7390,11 @@
         "Node name for S&R": "ClownsharKSampler_Beta"
       },
       "widgets_values": [
-        0.5,
+        0.0,
         "exponential/res_4s_munthe-kaas",
         "kl_optimal",
-        15,
         3,
+        -1,
         0.27,
         1.0,
         109542645839864,
