@@ -12,7 +12,7 @@ def read(relative):
 workflow_path=ROOT/"workflows"/WORKFLOW_NAME
 raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-expected_sha256="5183ec729989be9b0dc7c05aac880efa0e63f4372ba76307d9587b939022e39b"
+expected_sha256="dd416f43f05dcd22aae9dbd5fac5bd04140c39c826102dd94fe47c65d16eda4d"
 actual_sha256=hashlib.sha256(raw).hexdigest()
 if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
     raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
@@ -21,13 +21,13 @@ if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
 graph=json.loads(raw)
 scopes=list(stages(graph))
 assert len(scopes)==5
-assert sum(len(g["nodes"]) for g in scopes)==179
-assert sum(len(g["links"]) for g in scopes)==294
+assert sum(len(g["nodes"]) for g in scopes)==185
+assert sum(len(g["links"]) for g in scopes)==304
 topology(graph)
 switches = {n["id"]: n["widgets_values"][0] for n in graph["nodes"] if n["type"] == "PrimitiveBoolean"}
 assert len(switches) == 23
 assert switches[1369] is False
-assert {node for node, enabled in switches.items() if enabled} == {1302, 1310, 1333, 1335, 1339}
+assert {node for node, enabled in switches.items() if enabled} == {1302, 1310, 1339}
 fingerprint={(g.get("name","root"),n["id"],n["type"],n["mode"]) for g in scopes for n in g["nodes"]}
 nodes=read("manifest/nodes.json")
 assert fingerprint=={(n["scope"],n["id"],n["type"],n["mode"]) for n in nodes}
@@ -50,7 +50,7 @@ for asset_id, (filename, source) in download_only.items():
     asset = next(a for a in assets if a["id"] == asset_id)
     assert asset["destination"] == f"loras/{filename}" and asset["nodes"] == [17]
     assert asset["urls"][0] == f"https://civitai.red/api/download/models/{source}"
-    assert filename.encode() not in raw
+    assert (filename.encode() in raw) == (asset_id == "smartphone_slider")
 
 raw_asset=next(a for a in assets if a["id"]=="raw")
 flyaways=next(a for a in assets if a["id"]=="flyaways")
@@ -79,7 +79,7 @@ assert [a["destination"] for a in assets if a["destination"].startswith("gguf/")
     gguf["destination"], mmproj["destination"],
 ]
 main_loras=next(node["widgets_values"] for node in graph["nodes"] if node["id"]==17)
-assert {"on": True, "lora": PurePosixPath(flyaways["destination"]).name,
+assert {"on": False, "lora": PurePosixPath(flyaways["destination"]).name,
         "strength": -0.5, "strengthTwo": None} in main_loras
 expected_added = [('detailer', 'loras/Detailer-KREA2.safetensors', 'https://civitai.red/api/download/models/3068874?fileId=2947586'), ('useful', 'loras/Verite_realism.safetensors', 'https://civitai.red/api/download/models/3431552?fileId=3327545'), ('instagram', 'loras/instagram_aesthetic_krea2.safetensors', 'https://civitai.red/api/download/models/3220669?fileId=3102642'), ('snof', 'loras/snofs_krea_v1_6.safetensors', 'https://civitai.red/api/download/models/3446779?fileId=3345891')]
 for asset_id, destination, primary in expected_added:
@@ -96,7 +96,14 @@ for node in (1190, 1236):
     selected = next(n for n in graph["nodes"] if n["id"] == node)
     assert selected["widgets_values"][0] == selected["widgets_values_named"]["unet_name"] == raw_name
 assert {x["lora"] for x in main_loras if isinstance(x, dict) and x.get("on")} == {
-    "mila-volkov.safetensors", "SchmusRealism_Flyaways.safetensors",
+    "mila-volkov.safetensors", "krea-smartphone-photo-slider.safetensors",
+}
+assert {x["lora"]: x["strength"] for x in main_loras if isinstance(x, dict) and x.get("on")} == {
+    "mila-volkov.safetensors": 1.0, "krea-smartphone-photo-slider.safetensors": 1.5,
+}
+second_loras = next(node["widgets_values"] for node in graph["nodes"] if node["id"] == 1370)
+assert {x["lora"]: x["strength"] for x in second_loras if isinstance(x, dict) and x.get("on")} == {
+    "mila-volkov.safetensors": 1.0,
 }
 packs=read("manifest/packs.json")
 assert len(packs)==21 and len({p["name"] for p in packs})==21
@@ -122,19 +129,27 @@ runtime, project = stages_text.split("FROM scratch AS project-files\n", 1)
 assert assembly.count("python /tmp/patch_frontend.py") == 1
 assert assembly.index("-r /tmp/pack-requirements.txt") < assembly.index("python /tmp/patch_frontend.py")
 assert assembly.index("python /tmp/patch_frontend.py") < assembly.index("> /runtime.SHA256")
-assert runtime.count("COPY --from=assembled") == 2
+assert runtime.count("COPY --from=assembled") == 3
+assert "COPY --from=assembled /runtime-parts/1/ /opt/venv/" in runtime
 assert runtime.count("\nRUN ") == 1
 assert "WORKDIR " not in runtime
 assert "COPY --from=assembled /runtime-parts/0/ /opt/venv/" in runtime
-assert "source=/runtime-parts/1,target=/tmp/venv-payload" in runtime
+assert "source=/runtime-parts/2,target=/tmp/venv-payload" in runtime
 assert "COPY --from=assembled /opt/venv/ /opt/venv/" in runtime
 assert "cp -a /tmp/comfy-payload/. /opt/ComfyUI/" in runtime
 assert all(item in runtime for item in ("sha256sum --quiet", "pip check", "python /tmp/check_pack_runtime.py"))
 assert "-r /tmp/pack-requirements.txt" not in runtime
 assert "COPY --from=project-files" not in runtime
 assert "ARG RUNTIME_BASE=runtime-base" in assembly
-assert "FROM ${RUNTIME_BASE} AS runtime\nCOPY --from=project-files / /" in project
+assert "FROM ${RUNTIME_BASE} AS app-base" in project
+assert "FROM app-base AS runtime\nCOPY --from=project-files / /" in project
 assert "cd /opt/ComfyUI && exec /opt/venv/bin/python" in project
-assert "FROM runtime AS production\nCOPY --from=checked /release/" in project
+assert "FROM project-files AS release-files\nCOPY --from=checked /release/ /usr/local/share/runpod/" in project
+assert project.split("FROM app-base AS production\n", 1)[1].strip() == "COPY --from=release-files / /"
+required_context_excludes = {".git", ".github", "outputs", ".env*", "**/__pycache__",
+                             "**/*.pyc", "**/*.safetensors", "**/*.pth", "**/*.pt"}
+actual_context_excludes = {line.strip() for line in (ROOT / ".dockerignore").read_text().splitlines()
+                           if line.strip() and not line.lstrip().startswith("#")}
+assert actual_context_excludes == required_context_excludes, "Restore the release ZIP's root .dockerignore"
 
-print("Verified friendly workflow, 179 nodes, 294 links, raw iPhone defaults and package structure.")
+print("Verified friendly workflow, 185 nodes, 304 links, raw iPhone defaults and package structure.")

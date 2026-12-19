@@ -491,7 +491,9 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(counts), 29)
         self.assertEqual(sum(counts.values()), 86)
         self.assertEqual({key: counts[key] for key in m.CHARACTER_TIER_ASSETS},
-                         {"smartphone_slider": 1, "detailed_emotions": 1, "bettershi": 1})
+                         {"detailed_emotions": 1, "bettershi": 1})
+        self.assertEqual(counts["smartphone_slider"], 1)
+        self.assertIn("smartphone_slider", m.DEFAULT_ASSET_IDS)
         self.assertEqual([counts[k] for k in ("raw", "kclip")], [8, 8])
         self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
         self.assertEqual([counts[k] for k in ("wan", "depthlora", "mmproj")], [3, 2, 5])
@@ -572,7 +574,7 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                 await release_default.wait()
             if model_id == "mmproj":
                 await release_projector.wait()
-            if model_id == "smartphone_slider":
+            if model_id == "detailed_emotions":
                 await release_optional.wait()
             if model_id == "depth":
                 self.assertFalse(ready.is_file())
@@ -609,7 +611,7 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                 self.assertLess(started.index("flyaways"), started.index("raw"))
                 self.assertLess(started.index("beyond"), started.index("depth"))
                 self.assertTrue(all(started.index("mila") < started.index(lora) < started.index("beyond")
-                                    for lora in m.CHARACTER_TIER_ASSETS))
+                                    for lora in m.CHARACTER_TIER_ASSETS | {"smartphone_slider"}))
                 release_default.set()
                 await asyncio.wait_for(default_verified.wait(), 5)
                 self.assertFalse(prompt_ready.exists())
@@ -687,6 +689,13 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
     async def test_connector_trace_reports_actual_wait(self):
         entered = asyncio.Event()
         release = asyncio.Event()
+        queued = asyncio.Event()
+        trace = m.connection_trace()
+
+        async def observed_queue(_session, _context, _params):
+            queued.set()
+
+        trace.on_connection_queued_start.append(observed_queue)
 
         async def handle(_request):
             entered.set()
@@ -701,20 +710,25 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
             site = web.TCPSite(runner,"127.0.0.1",0)
             await site.start()
             url = "http://127.0.0.1:" + str(site._server.sockets[0].getsockname()[1])
-            async with ClientSession(connector=m.aiohttp.TCPConnector(limit=1),
-                                     trace_configs=[m.connection_trace()]) as client:
-                first = asyncio.create_task(client.get(url))
-                await asyncio.wait_for(entered.wait(), timeout=2)
-                timing = {"connector_wait": 0.0}
-                second = asyncio.create_task(client.get(url, trace_request_ctx=timing))
-                try:
-                    await asyncio.sleep(0.02)
-                    self.assertIn("connector_start", timing)
-                finally:
-                    release.set()
-                    for response in await asyncio.wait_for(asyncio.gather(first, second), timeout=2):
-                        response.release()
-                self.assertGreater(timing["connector_wait"], 0)
+            # The HTTP server and connector exercise real contention. Use a controlled
+            # clock for the trace callbacks so Windows timer resolution cannot affect it.
+            with patch.object(m, "time", wraps=m.time) as clock:
+                clock.monotonic.side_effect = [10.0, 10.25]
+                async with ClientSession(connector=m.aiohttp.TCPConnector(limit=1),
+                                         trace_configs=[trace]) as client:
+                    first = asyncio.create_task(client.get(url))
+                    await asyncio.wait_for(entered.wait(), timeout=2)
+                    timing = {"connector_wait": 0.0}
+                    second = asyncio.create_task(client.get(url, trace_request_ctx=timing))
+                    try:
+                        await asyncio.wait_for(queued.wait(), timeout=2)
+                        self.assertEqual(timing["connector_start"], 10.0)
+                        self.assertFalse(second.done())
+                    finally:
+                        release.set()
+                        for response in await asyncio.wait_for(asyncio.gather(first, second), timeout=2):
+                            response.release()
+                    self.assertEqual(timing["connector_wait"], 0.25)
         finally:
             release.set()
             await runner.cleanup()

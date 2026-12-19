@@ -30,7 +30,7 @@ DIRECT_STAGE_MIN = 4_000_000_000
 MODEL_CONNECTION_CEILING = 96
 MAX_FILE_RANGES = 12
 PRIORITY_ASSETS = frozenset({"raw", "kclip"}) | AUTO_PROMPT_ASSET_IDS
-CHARACTER_TIER_ASSETS = frozenset({"smartphone_slider", "detailed_emotions", "bettershi"})
+CHARACTER_TIER_ASSETS = frozenset({"detailed_emotions", "bettershi"})
 
 class PublicResolver(ThreadedResolver):
     async def resolve(self, host, port=0, family=0):

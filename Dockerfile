@@ -45,9 +45,10 @@ RUN --mount=type=bind,source=scripts/split_runtime.py,target=/tmp/split_runtime.
 FROM system AS runtime-base
 COPY --from=assembled /opt/venv/ /opt/venv/
 COPY --from=assembled /runtime-parts/0/ /opt/venv/
+COPY --from=assembled /runtime-parts/1/ /opt/venv/
 ENV PATH=/opt/llama/bin:$PATH AUX_ANNOTATOR_CKPTS_PATH=/opt/ComfyUI/models/depth
 RUN --mount=type=bind,source=scripts/check_pack_runtime.py,target=/tmp/check_pack_runtime.py \
-    --mount=type=bind,from=assembled,source=/runtime-parts/1,target=/tmp/venv-payload \
+    --mount=type=bind,from=assembled,source=/runtime-parts/2,target=/tmp/venv-payload \
     --mount=type=bind,from=assembled,source=/runtime.SHA256,target=/tmp/runtime.SHA256 \
     --mount=type=bind,from=assembled,source=/runtime.layout,target=/tmp/runtime.layout \
     --mount=type=bind,from=assembled,source=/opt/ComfyUI,target=/tmp/comfy-payload \
@@ -74,10 +75,12 @@ COPY scripts/default_route.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/def
 COPY scripts/default_route_node.py /opt/ComfyUI/custom_nodes/BeyondRealityStartup/__init__.py
 COPY scripts/jupyter_entry.py /opt/jupyter/lib/python3.12/site-packages/jupyter_entry.py
 
-FROM ${RUNTIME_BASE} AS runtime
-COPY --from=project-files / /
+FROM ${RUNTIME_BASE} AS app-base
 EXPOSE 8188 8888
 ENTRYPOINT ["/bin/sh","-c","cd /opt/ComfyUI && exec /opt/venv/bin/python /usr/local/lib/beyondreality/start_services.py \"$@\"", "beyondreality"]
+FROM app-base AS runtime
+COPY --from=project-files / /
+
 FROM runtime AS browser
 WORKDIR /opt/ComfyUI
 RUN pip install playwright==1.56.0 && playwright install --with-deps chromium
@@ -90,5 +93,8 @@ RUN python /usr/local/lib/beyondreality/require_preflight.py /evidence "$PREFLIG
     && mkdir /release \
     && cp /evidence/result.json /release/preflight-result.json \
     && cp /evidence/api-smoke.json /release/api-smoke.json
-FROM runtime AS production
+FROM project-files AS release-files
 COPY --from=checked /release/ /usr/local/share/runpod/
+
+FROM app-base AS production
+COPY --from=release-files / /

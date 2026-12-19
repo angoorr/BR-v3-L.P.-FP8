@@ -9,7 +9,7 @@ AUTO_PROMPT_READY_FILE = Path("/run/beyondreality-auto-prompt-weights-ready")
 FULL_STATUS = Path("/run/beyondreality-status.json")
 
 DEFAULT_ASSET_IDS = frozenset({
-    "detailer", "raw", "kclip", "wan", "details", "real3d", "textfusion", "candid", "flyaways",
+    "smartphone_slider", "detailer", "raw", "kclip", "wan", "details", "real3d", "textfusion", "candid", "flyaways",
 })
 AUTO_PROMPT_ASSET_IDS = frozenset({"gguf", "mmproj"})
 

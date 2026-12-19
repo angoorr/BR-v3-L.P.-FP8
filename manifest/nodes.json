@@ -1430,5 +1430,53 @@
     "mode": 0,
     "kind": "backend",
     "pack": "ComfyUI"
+  },
+  {
+    "scope": "root",
+    "id": 1370,
+    "type": "Power Lora Loader (rgthree)",
+    "mode": 0,
+    "pack": "rgthree-comfy",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1371,
+    "type": "ModelSamplingAuraFlow",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1372,
+    "type": "ModelAttentionBackend",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1373,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1374,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1375,
+    "type": "CLIPTextEncode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
   }
 ]

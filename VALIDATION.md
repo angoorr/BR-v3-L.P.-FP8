@@ -1,5 +1,39 @@
 # Validation record
 
+## Four independently pullable runtime payloads
+
+The previous three large layers were 1,415,909,122, 1,516,660,933 and 1,625,049,862 compressed bytes. Four equal layers carrying that 4.558 GB would average 1.139 GB. The new layout adds a fourth payload layer and assembles the project and evidence into one release layer, keeping six layers above CUDA. The partitioner estimates compressed sizes from bounded file samples and keeps hardlinks together. The reconstructed runtime still passes layout, hash, pip and native-provider checks in the Docker recipe. The manifest guard requires the OCI zstd media type and exact ordered runtime reuse. It reports whether the actual largest payload meets the 1.30 GB target.
+
+The source validator catches the blank ignore file found in the previous deployment. Git fixes the ignore file's line endings. The publication job records the Linux runner pull duration and observed cache indicators. The optional mirror still preserves digests. [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/) · [Docker pull concurrency](https://docs.docker.com/reference/cli/docker/image/pull/#concurrent-downloads) · [OCI layer order](https://github.com/opencontainers/image-spec/blob/main/manifest.md)
+
+A sample comparison used the first 16 MiB of decompressed tar from each of the three old large blobs, 48 MiB total. All samples round-tripped byte for byte. Decode times are local medians with byte comparison.
+
+| Encoder | Sample compressed bytes | Median decode and verification |
+| --- | ---: | ---: |
+| gzip 9 | 9,888,962 | 259.1 ms |
+| Native zstd 7 | 8,371,508 | 103.7 ms |
+| Native zstd 10 | 8,073,510 | 99.7 ms |
+| Native zstd 15 | 7,954,280 | 103.5 ms |
+| Native zstd 19 | 6,274,164 | 161.4 ms |
+
+The native results are for sample prefixes and give neither complete image sizes nor RunPod extraction times. BuildKit maps settings 9–22 to one preset. Native zstd 19 is a different encoding configuration. It reduced sample size by 22.3% versus native level 10 and decoded more slowly on these samples. The package keeps BuildKit zstd level 10 so publishing uses the supported OCI exporter and subsequent releases reuse the new runtime's digests. [BuildKit compression mapping](https://docs.docker.com/build/exporters/#zstd-compression-levels)
+
+Local source validation, 59 project tests, eight CI tests, and Actions lint passed. One Chromium replay stopped on an aborted external GET during import. A clean rerun passed import, reopen, model discovery and CPU graph validation with the same browser gate. The input workflow, model lock, and downloader are byte-identical to the prior package. The actual OCI image build, its measured layer sizes, and RunPod startup still require external validation.
+
+## Smartphone preset and RunPod pull investigation
+
+The attached evidence reports PASS for V01–V08 in Linux run 50434336603 at commit e11f03f. That commit is the same image tag recorded by the RunPod System log. All eight early layers completed by 06:29:38 UTC. The two small release overlays reported Download complete within the first second without reaching Pull complete before the log ended. Three runtime layers were still downloading at 06:32:22 UTC. The resolved AMD64 OCI manifest has 13 zstd layers, including seven inherited CUDA layers. The stalled layers were:
+
+| Digest prefix | Compressed bytes | Image history |
+| --- | ---: | --- |
+| `877a09b0657d` | 1,415,909,122 | Main Python environment copy |
+| `19989d635384` | 1,516,660,933 | First split runtime payload copy |
+| `353700ef5ff5` | 1,625,049,862 | Remaining runtime payload and dependencies |
+
+Those three blobs total 4,557,619,917 of 4,858,312,769 compressed bytes. The deployment log gives no per-blob bytes transferred or terminal registry or filesystem error. Extract and startup were never reached for those blobs. From the audit machine, anonymous GHCR requests returned 39 exact HTTP 206 responses over the full manifest, including beginning, middle and end positions on all three large blobs. That establishes later reachability. Full throughput and the original RunPod host's failure reason remain unmeasured. The registry checks and optional verified mirror improve publish-time evidence and give a second pull route. The runtime recipe key is unchanged, so workflow changes reuse the existing runtime blobs. [RunPod System logs](https://docs.runpod.io/pods/manage-pods#view-logs) · [Registry blob ranges](https://distribution.github.io/distribution/spec/api/) · [Buildx exporters](https://docs.docker.com/build/exporters/image-registry/)
+
+The browser compiled the separate LoRA stacks at 1.0 and 1.5 as applicable. Its graph assertions checked both 15-step schedules, executed steps 12 and 3, eta 0.5, shared fixed seed, the denoised-latent link, separate pass-2 conditioning, the unchanged 1080 × 1440 JPEG path, and disabled CRT upscale. Chromium freshly reopened the workflow with equivalent routing. The pinned CPU backend discovered all 29 fixed filenames using synthetic fixtures and validated both the default manual and auto prompting paths with optional files absent, plus Depth Control and eye validation after restoring the fixtures. Source validation, 59 script tests, seven CI tests, and Actions lint passed. The connector telemetry test now uses a real queued HTTP request with a controlled trace clock to avoid the previously observed timing flake. Publishing the changed candidate, downloading via a configured private mirror, GPU generation, and new RunPod pull timings remain unverified.
+
 ## Final package model audit
 
 CivitAI metadata matched the locked byte count and SHA-256 for RawGirl V2 and the three added LoRAs. Version 3338923 identifies RawGirl as v2.0 FP8, and the locked file ID is 3286313. Hugging Face's pinned revision matched the exact Qwen 3.8 27B Q5_K_P and BF16 projector filenames, byte counts and SHA-256. Anonymous probes to both CivitAI domains returned HTTP 401 for Smartphone Slider and Detailed Emotions. The Bettershi source returned HTTP 206 with the exact total on a nonzero range. The installer still verifies the response range and final file before publishing it. [RawGirl metadata](https://civitai.com/api/v1/model-versions/3338923) · [Qwen metadata](https://huggingface.co/api/models/HauhauCS/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-MTP-GGUF/revision/993a5971fda8f30dd1b7eb2654792ba4415c7460?blobs=true)

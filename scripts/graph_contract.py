@@ -76,7 +76,22 @@ def check_prompt(source, compiled):
     for sampler, expected in ((first, ("linear/euler", "beta", 12, 1.0)),
                               (second, ("exponential/res_4s_munthe-kaas", "kl_optimal", 3, 0.27))):
         assert sampler["class_type"] == "ClownsharKSampler_Beta"
-        assert tuple(sampler["inputs"][key] for key in ("sampler_name","scheduler","steps","denoise")) == expected
+        inputs = sampler["inputs"]
+        assert tuple(inputs[key] for key in ("sampler_name", "scheduler", "steps_to_run", "denoise")) == expected
+        assert (inputs["steps"], inputs["eta"], inputs["cfg"]) == (15, 0.5, 1.0)
+    assert first["inputs"]["seed"] == second["inputs"]["seed"]
+    assert first["inputs"]["model"] == ["1303", 0]
+    assert second["inputs"]["model"] == ["1373", 0]
+    assert second["inputs"]["positive"] == ["1374", 0] and second["inputs"]["negative"] == ["1375", 0]
+    assert compiled["1370"]["inputs"]["model"] == compiled["17"]["inputs"]["model"] == ["1301", 0]
+    assert compiled["1370"]["inputs"]["clip"] == compiled["17"]["inputs"]["clip"] == ["3", 0]
+    assert compiled["1371"]["inputs"]["model"] == ["1370", 0]
+    assert compiled["1372"]["inputs"]["model"] == ["1371", 0]
+    assert compiled["1373"]["inputs"]["on_false"] == ["1371", 0]
+    assert compiled["1373"]["inputs"]["on_true"] == ["1372", 0]
+    assert compiled["1373"]["inputs"]["switch"] == ["1302", 0]
+    assert compiled["1374"]["inputs"]["clip"] == compiled["1375"]["inputs"]["clip"] == ["1370", 1]
+    assert compiled["1374"]["inputs"]["text"] == compiled["18"]["inputs"]["text"]
     assert second["inputs"]["latent_image"] == ["1059", 1]
     assert all(compiled[str(node)]["inputs"]["samples"] == ["1366", 0] for node in (14,1084))
     correction = compiled["1367"]
@@ -98,7 +113,7 @@ def check_prompt(source, compiled):
     assert compiled["1369"]["inputs"]["value"] is False
     assert compiled["1253"]["inputs"]["texture_model"]=="auto (1xSkinContrast-High-SuperUltraCompact)"
     assert compiled["1253"]["inputs"]["skin_detail_amount"]==0.0
-    for node in (17,1202):
+    for node in (17,1202,1370):
         fixed={x["lora"]: x["strength"] for x in original[node]["widgets_values"] if isinstance(x,dict) and x.get("on")}
         live={x["lora"]: x["strength"] for x in compiled[str(node)]["inputs"].values()
               if isinstance(x,dict) and x.get("on") and "lora" in x}

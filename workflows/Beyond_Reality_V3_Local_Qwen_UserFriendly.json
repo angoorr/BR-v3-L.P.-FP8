@@ -1,8 +1,8 @@
 {
   "id": "647a1b7a-f8ac-4d30-b2ae-ab659b46e9cc",
   "revision": 0,
-  "last_node_id": 1369,
-  "last_link_id": 3266,
+  "last_node_id": 1375,
+  "last_link_id": 3279,
   "nodes": [
     {
       "id": 151,
@@ -1728,8 +1728,7 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
-            2543,
-            3262
+            2543
           ]
         }
       ],
@@ -3315,7 +3314,8 @@
           "name": "CLIP",
           "type": "CLIP",
           "links": [
-            17
+            17,
+            3268
           ]
         }
       ],
@@ -3521,8 +3521,7 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
-            2544,
-            3261
+            2544
           ]
         }
       ],
@@ -3560,7 +3559,7 @@
       "flags": {},
       "order": 80,
       "mode": 0,
-      "title": "Main pass 1 | Euler / beta / 12",
+      "title": "Main pass 1 | Euler / beta / 12 of 15",
       "inputs": [
         {
           "name": "model",
@@ -3624,11 +3623,11 @@
         "Node name for S&R": "ClownsharKSampler_Beta"
       },
       "widgets_values": [
-        0.0,
+        0.5,
         "linear/euler",
         "beta",
+        15,
         12,
-        -1,
         1,
         1.0,
         109542645839864,
@@ -3721,6 +3720,12 @@
         },
         {
           "on": true,
+          "lora": "krea-smartphone-photo-slider.safetensors",
+          "strength": 1.5,
+          "strengthTwo": null
+        },
+        {
+          "on": false,
           "lora": "SchmusRealism_Flyaways.safetensors",
           "strength": -0.5,
           "strengthTwo": null
@@ -3776,46 +3781,9 @@
         {},
         ""
       ],
-      "widgets_values_named": {
-        "divider": {},
-        "PowerLoraLoaderHeaderWidget": {
-          "type": "PowerLoraLoaderHeaderWidget"
-        },
-        "lora_1": {
-          "on": true,
-          "lora": "mila-volkov.safetensors",
-          "strength": 1,
-          "strengthTwo": null
-        },
-        "lora_2": {
-          "on": true,
-          "lora": "skindetails_krea2_loraholic.safetensors",
-          "strength": 0.5999999999999996,
-          "strengthTwo": null
-        },
-        "lora_3": {
-          "on": true,
-          "lora": "real_3d_krea2_loraholic.safetensors",
-          "strength": 0.7999999999999998,
-          "strengthTwo": null
-        },
-        "lora_4": {
-          "on": true,
-          "lora": "Krea2_TextFusion_Refusal_Reduction.safetensors",
-          "strength": 1,
-          "strengthTwo": null
-        },
-        "lora_5": {
-          "on": true,
-          "lora": "candid_krea2_loraholic.safetensors",
-          "strength": 0.9999999999999963,
-          "strengthTwo": null
-        },
-        "➕ Add Lora": ""
-      },
       "color": "#222",
       "bgcolor": "#000",
-      "title": "Main LoRA stack (Mila + realism)"
+      "title": "Pass 1 LoRAs | Mila + Smartphone Slider"
     },
     {
       "id": 1175,
@@ -4880,7 +4848,8 @@
           "links": [
             3165,
             3166,
-            3194
+            3194,
+            3276
           ]
         }
       ],
@@ -5174,7 +5143,8 @@
           "name": "output",
           "type": "MODEL",
           "links": [
-            3170
+            3170,
+            3267
           ]
         }
       ],
@@ -5206,7 +5176,8 @@
           "name": "BOOLEAN",
           "type": "BOOLEAN",
           "links": [
-            3173
+            3173,
+            3273
           ]
         }
       ],
@@ -5257,8 +5228,7 @@
           "name": "output",
           "type": "MODEL",
           "links": [
-            3174,
-            3260
+            3174
           ]
         }
       ],
@@ -6450,7 +6420,7 @@
         "Node name for S&R": "PrimitiveBoolean"
       },
       "widgets_values": [
-        true
+        false
       ]
     },
     {
@@ -6534,7 +6504,7 @@
         "Node name for S&R": "PrimitiveBoolean"
       },
       "widgets_values": [
-        true
+        false
       ]
     },
     {
@@ -6810,7 +6780,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "**Change only the numbered boolean controls below (true = ON).** The routing nodes are kept separately in the technical area.\n- Manual: 01 OFF\n- Text idea: 01 ON, 02 OFF\n- Reference photo: 01 + 02 ON, 03 OFF\n- Photo + written edits: 01 + 02 + 03 ON\n\n**14 OFF = normal Krea2.** 14 ON = ControlNet, and requires its own image. For a first test leave 14 OFF. The raw iPhone preset uses the main Krea2 route with Camera look and ISO 200 grain. For auto prompting, wait for AUTO PROMPT MODELS READY and enable 01. For a clearer canvas, use the canvas menu’s link visibility setting to hide cables; restore it when editing wiring."
+        "**Change only the numbered boolean controls below (true = ON).** The routing nodes are kept separately in the technical area.\n- Manual: 01 OFF\n- Text idea: 01 ON, 02 OFF\n- Reference photo: 01 + 02 ON, 03 OFF\n- Photo + written edits: 01 + 02 + 03 ON\n\n**14 OFF = normal Krea2.** 14 ON = ControlNet, and requires its own image. For a first test leave 14 OFF. The Smartphone preset uses Mila and the Smartphone Slider on the first pass, then Mila only on the second. Camera look and ISO grain start OFF. For auto prompting, wait for AUTO PROMPT MODELS READY and enable 01. For a clearer canvas, use the canvas menu’s link visibility setting to hide cables; restore it when editing wiring."
       ]
     },
     {
@@ -6930,7 +6900,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "The raw iPhone preset keeps 20 Camera look and 21 ISO 200 grain ON. Keep 23 Master post effects ON for those two stages. 17–19 and 22 start OFF."
+        "Smartphone Slider preset. 20 Camera Look and 21 ISO grain start OFF. 23 Master post effects stays ON for Color Correct at -15. Try -20 if the image is too saturated. Turn 20 or 21 on individually to compare."
       ]
     },
     {
@@ -7122,7 +7092,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "The two ClownsharKSampler nodes keep their settings and run on the fixed 1088 × 1440 canvas. The last image node sets the JPEG to 1080 × 1440."
+        "Pass 1 uses Mila + Smartphone Slider. Pass 2 receives its denoised latent and uses Mila only. Both nodes schedule 15 steps, execute 12 and 3 respectively, and use eta 0.5. The final JPEG is 1080 × 1440."
       ]
     },
     {
@@ -7355,22 +7325,22 @@
       "flags": {},
       "order": 132,
       "mode": 0,
-      "title": "Main pass 2 | Munthe-Kaas / KL optimal / 3",
+      "title": "Main pass 2 | Munthe-Kaas / KL optimal / 3 of 15",
       "inputs": [
         {
           "name": "model",
           "type": "MODEL",
-          "link": 3260
+          "link": 3274
         },
         {
           "name": "positive",
           "type": "CONDITIONING",
-          "link": 3261
+          "link": 3278
         },
         {
           "name": "negative",
           "type": "CONDITIONING",
-          "link": 3262
+          "link": 3279
         },
         {
           "name": "latent_image",
@@ -7420,11 +7390,11 @@
         "Node name for S&R": "ClownsharKSampler_Beta"
       },
       "widgets_values": [
-        0.0,
+        0.5,
         "exponential/res_4s_munthe-kaas",
         "kl_optimal",
+        15,
         3,
-        -1,
         0.27,
         1.0,
         109542645839864,
@@ -7553,6 +7523,349 @@
       "widgets_values": [
         false
       ]
+    },
+    {
+      "id": 1370,
+      "type": "Power Lora Loader (rgthree)",
+      "pos": [
+        35,
+        3520
+      ],
+      "size": [
+        455,
+        260
+      ],
+      "flags": {},
+      "order": 136,
+      "mode": 0,
+      "inputs": [
+        {
+          "dir": 3,
+          "name": "model",
+          "shape": 7,
+          "type": "MODEL",
+          "link": 3267
+        },
+        {
+          "dir": 3,
+          "name": "clip",
+          "shape": 7,
+          "type": "CLIP",
+          "link": 3268
+        }
+      ],
+      "outputs": [
+        {
+          "dir": 4,
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            3269
+          ]
+        },
+        {
+          "dir": 4,
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3275,
+            3277
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "rgthree-comfy",
+        "ver": "1.0.2605082257",
+        "Show Strengths": "Single Strength",
+        "Match": "",
+        "Node name for S&R": "Power Lora Loader (rgthree)",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.5.2"
+        }
+      },
+      "widgets_values": [
+        {},
+        {
+          "type": "PowerLoraLoaderHeaderWidget"
+        },
+        {
+          "on": true,
+          "lora": "mila-volkov.safetensors",
+          "strength": 1,
+          "strengthTwo": null
+        },
+        {},
+        ""
+      ],
+      "color": "#222",
+      "bgcolor": "#000",
+      "title": "Pass 2 LoRAs | Mila only"
+    },
+    {
+      "id": 1371,
+      "type": "ModelSamplingAuraFlow",
+      "pos": [
+        600,
+        3520
+      ],
+      "size": [
+        281.6627465511757,
+        58
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 137,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 3269
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            3270,
+            3271
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.26.2",
+        "Node name for S&R": "ModelSamplingAuraFlow",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.6"
+        }
+      },
+      "widgets_values": [
+        6
+      ],
+      "widgets_values_named": {
+        "shift": 6
+      },
+      "color": "#222",
+      "bgcolor": "#000",
+      "title": "Pass 2 | sampling shift"
+    },
+    {
+      "id": 1372,
+      "type": "ModelAttentionBackend",
+      "pos": [
+        600,
+        3630
+      ],
+      "size": [
+        320,
+        110
+      ],
+      "flags": {},
+      "order": 138,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 3270
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            3272
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.33.3",
+        "Node name for S&R": "ModelAttentionBackend",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.6"
+        }
+      },
+      "widgets_values": [
+        "comfy kitchen attention"
+      ],
+      "widgets_values_named": {
+        "attention": "comfy kitchen attention"
+      },
+      "color": "#2a363b",
+      "bgcolor": "#3f5159",
+      "title": "Pass 2 | Comfy Kitchen attention"
+    },
+    {
+      "id": 1373,
+      "type": "ComfySwitchNode",
+      "title": "Pass 2 | attention selection",
+      "pos": [
+        965,
+        3630
+      ],
+      "size": [
+        410,
+        126
+      ],
+      "flags": {},
+      "order": 139,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "on_false",
+          "type": "MODEL",
+          "link": 3271
+        },
+        {
+          "name": "on_true",
+          "type": "MODEL",
+          "link": 3272
+        },
+        {
+          "name": "switch",
+          "type": "BOOLEAN",
+          "link": 3273,
+          "widget": {
+            "name": "switch"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "MODEL",
+          "links": [
+            3274
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComfySwitchNode"
+      },
+      "widgets_values": [
+        true
+      ]
+    },
+    {
+      "id": 1374,
+      "type": "CLIPTextEncode",
+      "pos": [
+        35,
+        3840
+      ],
+      "size": [
+        455,
+        180
+      ],
+      "flags": {},
+      "order": 140,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3275
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": 3276
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            3278
+          ]
+        }
+      ],
+      "title": "Pass 2 | positive prompt",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "CLIPTextEncode",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        "a person sitting on a bed in a bedroom taking a selfie with a light-colored smartphone held in their right hand, wearing a short-sleeved onesie with bright pink sleeves and collar, turquoise body featuring a large white bunny logo and black Japanese-style text below it, the onesie has black side panels and pink trim around the leg openings, legs spread apart with knees bent, left hand resting on their left thigh, sitting on white bedding with a dark tufted headboard behind them, white walls with green ivy vines hanging down, a nightstand visible on the left side with a vase of flowers, a fluffy white rug or blanket on the bed, a pink and black plush toy partially visible on the right side of the bed, even lighting throughout the scene, raw, candid casual amateur snapshot, shot on iphone, even lighting, low dynamic range, detailed skin texture, unretouched, unedited, imperfect composition, clean skin"
+      ],
+      "widgets_values_named": {
+        "text": "a person sitting on a bed in a bedroom taking a selfie with a light-colored smartphone held in their right hand, wearing a short-sleeved onesie with bright pink sleeves and collar, turquoise body featuring a large white bunny logo and black Japanese-style text below it, the onesie has black side panels and pink trim around the leg openings, legs spread apart with knees bent, left hand resting on their left thigh, sitting on white bedding with a dark tufted headboard behind them, white walls with green ivy vines hanging down, a nightstand visible on the left side with a vase of flowers, a fluffy white rug or blanket on the bed, a pink and black plush toy partially visible on the right side of the bed, even lighting throughout the scene, raw, candid casual amateur snapshot, shot on iphone, even lighting, low dynamic range, detailed skin texture, unretouched, unedited, imperfect composition, clean skin"
+      },
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 1375,
+      "type": "CLIPTextEncode",
+      "pos": [
+        600,
+        3840
+      ],
+      "size": [
+        301,
+        88
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 141,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3277
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            3279
+          ]
+        }
+      ],
+      "title": "Pass 2 | negative prompt",
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "CLIPTextEncode",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.5.2"
+        }
+      },
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "text": ""
+      },
+      "color": "#322",
+      "bgcolor": "#533"
     }
   ],
   "links": [
@@ -8845,30 +9158,6 @@
       "IMAGE"
     ],
     [
-      3260,
-      1303,
-      0,
-      1366,
-      0,
-      "MODEL"
-    ],
-    [
-      3261,
-      18,
-      0,
-      1366,
-      1,
-      "CONDITIONING"
-    ],
-    [
-      3262,
-      1071,
-      0,
-      1366,
-      2,
-      "CONDITIONING"
-    ],
-    [
       3263,
       1059,
       1,
@@ -8899,6 +9188,110 @@
       1232,
       1,
       "BOOLEAN"
+    ],
+    [
+      3267,
+      1301,
+      0,
+      1370,
+      0,
+      "MODEL"
+    ],
+    [
+      3268,
+      3,
+      0,
+      1370,
+      1,
+      "CLIP"
+    ],
+    [
+      3269,
+      1370,
+      0,
+      1371,
+      0,
+      "MODEL"
+    ],
+    [
+      3270,
+      1371,
+      0,
+      1372,
+      0,
+      "MODEL"
+    ],
+    [
+      3271,
+      1371,
+      0,
+      1373,
+      0,
+      "MODEL"
+    ],
+    [
+      3272,
+      1372,
+      0,
+      1373,
+      1,
+      "MODEL"
+    ],
+    [
+      3273,
+      1302,
+      0,
+      1373,
+      2,
+      "BOOLEAN"
+    ],
+    [
+      3274,
+      1373,
+      0,
+      1366,
+      0,
+      "MODEL"
+    ],
+    [
+      3275,
+      1370,
+      1,
+      1374,
+      0,
+      "CLIP"
+    ],
+    [
+      3276,
+      1293,
+      1,
+      1374,
+      1,
+      "STRING"
+    ],
+    [
+      3277,
+      1370,
+      1,
+      1375,
+      0,
+      "CLIP"
+    ],
+    [
+      3278,
+      1374,
+      0,
+      1366,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      3279,
+      1375,
+      0,
+      1366,
+      2,
+      "CONDITIONING"
     ]
   ],
   "groups": [
