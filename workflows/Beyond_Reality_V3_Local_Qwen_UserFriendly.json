@@ -1,8 +1,8 @@
 {
   "id": "647a1b7a-f8ac-4d30-b2ae-ab659b46e9cc",
   "revision": 0,
-  "last_node_id": 1375,
-  "last_link_id": 3279,
+  "last_node_id": 1378,
+  "last_link_id": 3286,
   "nodes": [
     {
       "id": 151,
@@ -2643,7 +2643,8 @@
           "links": [
             3131,
             2793,
-            2794
+            2794,
+            3283
           ]
         }
       ],
@@ -3485,7 +3486,7 @@
       "color": "#3d2008",
       "bgcolor": "#1c1209",
       "boxcolor": "#e87a20",
-      "title": "Base image preview (before detail/refine)"
+      "title": "Base preview | after VAE, before detail and export"
     },
     {
       "id": 18,
@@ -6828,7 +6829,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "14 must be OFF for these. 05 switches checkpoint loader, 06 attention patch, 07 memory-saving VAE. 08/09 add optional local detail passes."
+        "14 must be OFF for these. 05 switches checkpoint loader, 06 attention patch, 07 memory-saving VAE. 08/09 add optional local detail passes. 24 OFF uses clean RawGirl with Mila only. Turn it ON to use the Smartphone Slider and both ClownShark passes."
       ]
     },
     {
@@ -6900,7 +6901,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "Smartphone Slider preset. 20 Camera Look and 21 ISO grain start OFF. 23 Master post effects stays ON for Color Correct at -15. Try -20 if the image is too saturated. Turn 20 or 21 on individually to compare."
+        "20 Camera Look and 21 ISO grain start OFF. 23 Master post effects stays ON for Color Correct at -15. Try -20 if the image is too saturated. Turn 20 or 21 on individually to compare."
       ]
     },
     {
@@ -7092,7 +7093,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "Pass 1 uses Mila + Smartphone Slider and finishes 12 Euler steps. Pass 2 takes its denoised latent, uses Mila only and finishes all 3 Munthe-Kaas steps. Both use eta 0. The VAE receives the completed latent. Final export is 1080 × 1440 JPEG."
+        "24 OFF is the clean baseline: RawGirl V2 FP8 + Mila, native Euler/beta, 12 full steps. 24 ON uses the two-pass Smartphone Slider preset. Use the same fixed seed and manual prompt to compare. Final export stays 1080 × 1440 JPEG."
       ]
     },
     {
@@ -7308,7 +7309,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "# What each switch changes\n\n**Prompt controls**\n- **01 Auto prompt** uses the local Qwen model to write the prompt. OFF uses your own text.\n- **02 Use inspiration photo** gives Qwen photo A to describe. OFF uses your text idea. Photo A guides the words only.\n- **03 Apply written edits** adds your written changes when Qwen is using photo A. OFF asks Qwen for the photo description alone.\n- **04 Batch inspiration** uses the batch queue instead of the single photo A. It applies when 01 and 02 are ON.\n\n**Main Krea2 route (14 OFF)**\n- **05 W8A8 loader** switches how the checkpoint is loaded and run. OFF uses the standard loader. It can affect memory use and results.\n- **06 Comfy Kitchen attention** changes how the model calculates attention. It can affect speed, memory and small output details.\n- **07 Tiled VAE decode** converts the generated image in tiles to reduce peak GPU memory. It can take longer and may show seams.\n- **08 Main face / skin detail** reworks the selected areas, such as the face. It can change texture or soften the candid look. Hair is controlled separately inside the detailer.\n- **09 Main eye detail** reworks detected eye areas. It can sharpen eyes or alter their appearance. It uses its eye detector and SAM weights.\n\n**Depth Control route (14 ON)**\n- **10 ControlNet SageAttention** changes the attention implementation for this route. It mainly affects speed and GPU memory.\n- **11 Use local prompt for ControlNet** shares the prompt from the main prompt controls. OFF uses the separate ControlNet text box.\n- **12 ControlNet face / skin detail** reworks selected regions on the Depth Control result.\n- **13 ControlNet eye detail** reworks detected eye areas on the Depth Control result.\n- **14 ControlNet** uses photo B's depth to guide the scene and switches to the Beyondrealism checkpoint and its separate LoRA stack. OFF uses the main RawGirl route. The three internal image switches follow 14 for the base, face and eye stages.\n\n**Refinement and final effects**\n- **16 Skin texture detailer** applies the selected skin-texture finish after either route. Its impact depends on the detailer's strength. It uses SAM3 and the texture model.\n- **17 FameGrid color finish** changes the final colors and tones using that node's saved settings.\n- **18 Realism Injector** adds the simulated capture imperfections enabled inside that node.\n- **19 CRT effects** adds the CRT suite's enabled processing. It can give the image a screen-like finish.\n- **20 Camera look** applies the saved camera-style processing. It is part of the default iPhone look.\n- **21 ISO grain** adds the saved ISO 200 noise texture. It is part of the default look.\n- **22 MoreJPEG** adds the saved JPEG compression look. The final JPG saver still runs with 22 OFF.\n- **23 Master post effects** enables the 17–22 chain. OFF skips that chain, with 16 still available separately.\n\nThe three internal prompt switches follow 01–03. Switch 15 was the removed second pass. The three new optional LoRAs are in the main stack and start OFF. Keep 05 OFF for the FP8 preset to use the standard loader. Mila and Flyaways are enabled. Try Detailer-KREA2 by itself if you want extra detail. Describe the real light, fabrics, surroundings and small imperfections in the scene. Ask for a sharp background when it matches the reference. Qwen selects the Q5_K_P GGUF and loads the matching BF16 projector from the same folder for photo prompts.\n\nColor Correct applies -15 saturation at the end when 23 is ON. Set it to -20 for a stronger effect."
+        "# What each switch changes\n\n**Prompt controls**\n- **01 Auto prompt** uses the local Qwen model to write the prompt. OFF uses your own text.\n- **02 Use inspiration photo** gives Qwen photo A to describe. OFF uses your text idea. Photo A guides the words only.\n- **03 Apply written edits** adds your written changes when Qwen is using photo A. OFF asks Qwen for the photo description alone.\n- **04 Batch inspiration** uses the batch queue instead of the single photo A. It applies when 01 and 02 are ON.\n\n**Main Krea2 route (14 OFF)**\n- **05 W8A8 loader** switches how the checkpoint is loaded and run. OFF uses the standard loader. It can affect memory use and results.\n- **06 Comfy Kitchen attention** changes how the model calculates attention. It can affect speed, memory and small output details.\n- **07 Tiled VAE decode** converts the generated image in tiles to reduce peak GPU memory. It can take longer and may show seams.\n- **08 Main face / skin detail** reworks the selected areas, such as the face. It can change texture or soften the candid look. Hair is controlled separately inside the detailer.\n- **09 Main eye detail** reworks detected eye areas. It can sharpen eyes or alter their appearance. It uses its eye detector and SAM weights.\n\n**Depth Control route (14 ON)**\n- **10 ControlNet SageAttention** changes the attention implementation for this route. It mainly affects speed and GPU memory.\n- **11 Use local prompt for ControlNet** shares the prompt from the main prompt controls. OFF uses the separate ControlNet text box.\n- **12 ControlNet face / skin detail** reworks selected regions on the Depth Control result.\n- **13 ControlNet eye detail** reworks detected eye areas on the Depth Control result.\n- **14 ControlNet** uses photo B's depth to guide the scene and switches to the Beyondrealism checkpoint and its separate LoRA stack. OFF uses the main RawGirl route. The three internal image switches follow 14 for the base, face and eye stages.\n\n**Refinement and final effects**\n- **16 Skin texture detailer** applies the selected skin-texture finish after either route. Its impact depends on the detailer's strength. It uses SAM3 and the texture model.\n- **17 FameGrid color finish** changes the final colors and tones using that node's saved settings.\n- **18 Realism Injector** adds the simulated capture imperfections enabled inside that node.\n- **19 CRT effects** adds the CRT suite's enabled processing. It can give the image a screen-like finish.\n- **20 Camera look** applies the saved camera-style processing. It is part of the default iPhone look.\n- **21 ISO grain** adds the saved ISO 200 noise texture. It is part of the default look.\n- **22 MoreJPEG** adds the saved JPEG compression look. The final JPG saver still runs with 22 OFF.\n- **23 Master post effects** enables the 17–22 chain. OFF skips that chain, with 16 still available separately.\n\nThe three internal prompt switches follow 01–03. Switch 15 was the removed second pass. The three new optional LoRAs are in the main stack and start OFF. Keep 05 OFF for the FP8 preset to use the standard loader. Mila and Flyaways are enabled. Try Detailer-KREA2 by itself if you want extra detail. Describe the real light, fabrics, surroundings and small imperfections in the scene. Ask for a sharp background when it matches the reference. Qwen selects the Q5_K_P GGUF and loads the matching BF16 projector from the same folder for photo prompts.\n\nColor Correct applies -15 saturation at the end when 23 is ON. Set it to -20 for a stronger effect.\n\n**24 Smartphone two-pass** adds the Smartphone Slider and both ClownShark passes. OFF uses native Euler with Mila only. For a direct comparison keep the seed and manual prompt fixed."
       ]
     },
     {
@@ -7371,8 +7372,7 @@
           "name": "output",
           "type": "LATENT",
           "links": [
-            3005,
-            3175
+            3285
           ]
         },
         {
@@ -7601,7 +7601,7 @@
       ],
       "color": "#222",
       "bgcolor": "#000",
-      "title": "Pass 2 LoRAs | Mila only"
+      "title": "Clean RawGirl and pass 2 LoRAs | Mila only"
     },
     {
       "id": 1371,
@@ -7632,7 +7632,8 @@
           "type": "MODEL",
           "links": [
             3270,
-            3271
+            3271,
+            3280
           ]
         }
       ],
@@ -7654,7 +7655,7 @@
       },
       "color": "#222",
       "bgcolor": "#000",
-      "title": "Pass 2 | sampling shift"
+      "title": "Clean RawGirl and pass 2 | sampling shift"
     },
     {
       "id": 1372,
@@ -7791,7 +7792,8 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
-            3278
+            3278,
+            3281
           ]
         }
       ],
@@ -7843,7 +7845,8 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
-            3279
+            3279,
+            3282
           ]
         }
       ],
@@ -7866,6 +7869,158 @@
       },
       "color": "#322",
       "bgcolor": "#533"
+    },
+    {
+      "id": 1376,
+      "type": "PrimitiveBoolean",
+      "title": "24 | Smartphone two-pass (OFF = clean RawGirl)",
+      "pos": [
+        542,
+        1498
+      ],
+      "size": [
+        470,
+        86
+      ],
+      "flags": {},
+      "order": 142,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            3286
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveBoolean"
+      },
+      "widgets_values": [
+        false
+      ]
+    },
+    {
+      "id": 1377,
+      "type": "KSampler",
+      "pos": [
+        1216.5350014374576,
+        2670
+      ],
+      "size": [
+        420,
+        275
+      ],
+      "flags": {},
+      "order": 143,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 3280
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 3281
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 3282
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 3283
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            3284
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.31.0",
+        "Node name for S&R": "KSampler",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.6"
+        }
+      },
+      "widgets_values": [
+        109542645839864,
+        "fixed",
+        12,
+        1,
+        "euler",
+        "beta",
+        1
+      ],
+      "color": "#322",
+      "bgcolor": "#533",
+      "title": "Clean RawGirl | native Euler / beta / 12"
+    },
+    {
+      "id": 1378,
+      "type": "ComfySwitchNode",
+      "title": "24 | Select clean or two-pass latent",
+      "pos": [
+        1216.5350014374576,
+        3760
+      ],
+      "size": [
+        410,
+        126
+      ],
+      "flags": {},
+      "order": 144,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "on_false",
+          "type": "LATENT",
+          "link": 3284
+        },
+        {
+          "name": "on_true",
+          "type": "LATENT",
+          "link": 3285
+        },
+        {
+          "name": "switch",
+          "type": "BOOLEAN",
+          "link": 3286,
+          "widget": {
+            "name": "switch"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "LATENT",
+          "links": [
+            3005,
+            3175
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComfySwitchNode"
+      },
+      "widgets_values": [
+        false
+      ]
     }
   ],
   "links": [
@@ -8303,7 +8458,7 @@
     ],
     [
       3005,
-      1366,
+      1378,
       0,
       14,
       0,
@@ -8519,7 +8674,7 @@
     ],
     [
       3175,
-      1366,
+      1378,
       0,
       1084,
       0,
@@ -9292,6 +9447,62 @@
       1366,
       2,
       "CONDITIONING"
+    ],
+    [
+      3280,
+      1371,
+      0,
+      1377,
+      0,
+      "MODEL"
+    ],
+    [
+      3281,
+      1374,
+      0,
+      1377,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      3282,
+      1375,
+      0,
+      1377,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      3283,
+      1281,
+      0,
+      1377,
+      3,
+      "LATENT"
+    ],
+    [
+      3284,
+      1377,
+      0,
+      1378,
+      0,
+      "LATENT"
+    ],
+    [
+      3285,
+      1366,
+      0,
+      1378,
+      1,
+      "LATENT"
+    ],
+    [
+      3286,
+      1376,
+      0,
+      1378,
+      2,
+      "BOOLEAN"
     ]
   ],
   "groups": [

@@ -12,7 +12,7 @@ def read(relative):
 workflow_path=ROOT/"workflows"/WORKFLOW_NAME
 raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-expected_sha256="100b454e01b7d222b04bf0254bdfb30edb32007167ab77046ff1c82d0a449d8b"
+expected_sha256="c2b41ab1501721ca4d471f22ebf1c4c199db793b657021cbc46835c464e13ba9"
 actual_sha256=hashlib.sha256(raw).hexdigest()
 if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
     raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
@@ -21,8 +21,8 @@ if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
 graph=json.loads(raw)
 scopes=list(stages(graph))
 assert len(scopes)==5
-assert sum(len(g["nodes"]) for g in scopes)==185
-assert sum(len(g["links"]) for g in scopes)==304
+assert sum(len(g["nodes"]) for g in scopes)==188
+assert sum(len(g["links"]) for g in scopes)==311
 topology(graph)
 main_nodes = {node["id"]: node for node in graph["nodes"]}
 for node_id, sampler, scheduler, steps, denoise in (
@@ -33,8 +33,8 @@ for node_id, sampler, scheduler, steps, denoise in (
     assert node["type"] == "ClownsharKSampler_Beta"
     assert node["widgets_values"][:7] == [0.0, sampler, scheduler, steps, -1, denoise, 1.0], node_id
 switches = {n["id"]: n["widgets_values"][0] for n in graph["nodes"] if n["type"] == "PrimitiveBoolean"}
-assert len(switches) == 23
-assert switches[1369] is False
+assert len(switches) == 24
+assert switches[1369] is switches[1376] is False
 assert {node for node, enabled in switches.items() if enabled} == {1302, 1310, 1339}
 fingerprint={(g.get("name","root"),n["id"],n["type"],n["mode"]) for g in scopes for n in g["nodes"]}
 nodes=read("manifest/nodes.json")
@@ -49,18 +49,33 @@ for a in assets:
     assert len(bytes.fromhex(a["sha256"]))==32 and a["bytes"]>0
     assert all(u.startswith("https://") for u in a["urls"])
     assert a["nodes"] and set(a["nodes"])<={entry["id"] for entry in nodes}
-download_only = {
-    "smartphone_slider": ("krea-smartphone-photo-slider.safetensors", "3151907?fileId=3032561"),
-    "detailed_emotions": ("Emotions V1.safetensors", "3193133?fileId=3074188"),
-    "bettershi": ("bettershi.safetensors", "3288922?fileId=3173333"),
+mirror_files = {
+    "useful": "Verite_realism.safetensors",
+    "textfusion": "Capitan01R_Krea2_TextFusion_Refusal_Reduction_v2_FullRank.safetensors",
+    "detailed_emotions": "Emotions%20V1.safetensors",
+    "flyaways": "SchmusRealism_Flyaways.safetensors",
+    "detailer": "Detailer-KREA2%20%281%29.safetensors",
+    "instagram": "instagram_aesthetic_krea2.safetensors",
+    "snof": "snofs_krea_v1_6%20%281%29.safetensors",
+    "krea2_nud3": "krea2_nud3.safetensors",
 }
-for asset_id, (filename, source) in download_only.items():
+mirror_root = "https://huggingface.co/angoorr/LoRA-Stack-Krea2/resolve/f9e31f442ab50ac2861191a26b0714b9a23319d0/"
+for asset_id, filename in mirror_files.items():
     asset = next(a for a in assets if a["id"] == asset_id)
-    assert asset["destination"] == f"loras/{filename}" and asset["nodes"] == [17]
-    assert asset["urls"][0] == f"https://civitai.red/api/download/models/{source}"
-    assert (filename.encode() in raw) == (asset_id == "smartphone_slider")
+    assert asset["urls"][0] == mirror_root + filename and asset["nodes"] == [17]
+    assert asset["verified_mirror_primary"] and asset["urls"][0] in asset["anonymous_urls"]
+    assert "primary_token" not in asset and "requires_token" not in asset
+verite = next(a for a in assets if a["id"] == "useful")
+assert verite["urls"][1] == "https://huggingface.co/f23gg/Krea-2-NSFW-V5/resolve/45263ccb4d3072f48746811edbf7a94faa3ca839/Verite_realism.safetensors"
+assert verite["anonymous_urls"] == verite["urls"][:2]
+replacement = next(a for a in assets if a["id"] == "krea2_nud3")
+assert replacement["destination"] == "loras/krea2_nud3.safetensors" and len(replacement["urls"]) == 1
+assert replacement["bytes"] == 228_587_712
+assert replacement["sha256"] == "8217d7ab562b370957960525875f3f3953ee9886f643adfb1a6e268b0fbb228d"
+assert b"bettershi.safetensors" not in raw and "bettershi" not in {a["id"] for a in assets}
 
 slider=next(a for a in assets if a["id"]=="smartphone_slider")
+assert slider["urls"][0] == "https://civitai.red/api/download/models/3151907?fileId=3032561"
 assert slider["anonymous_urls"] == [slider["urls"][1]]
 assert slider["urls"][1] == "https://huggingface.co/reverentelusarca/elusarcas-krea2-smartphone-photography-lora/resolve/de7c66a2f0078d2c17bcc02b1802f3e84104f285/krea-smartphone-photo-slider.safetensors"
 assert slider["bytes"] == 28_627_768
@@ -95,11 +110,12 @@ assert [a["destination"] for a in assets if a["destination"].startswith("gguf/")
 main_loras=next(node["widgets_values"] for node in graph["nodes"] if node["id"]==17)
 assert {"on": False, "lora": PurePosixPath(flyaways["destination"]).name,
         "strength": -0.5, "strengthTwo": None} in main_loras
-expected_added = [('detailer', 'loras/Detailer-KREA2.safetensors', 'https://civitai.red/api/download/models/3068874?fileId=2947586'), ('useful', 'loras/Verite_realism.safetensors', 'https://civitai.red/api/download/models/3431552?fileId=3327545'), ('instagram', 'loras/instagram_aesthetic_krea2.safetensors', 'https://civitai.red/api/download/models/3220669?fileId=3102642'), ('snof', 'loras/snofs_krea_v1_6.safetensors', 'https://civitai.red/api/download/models/3446779?fileId=3345891')]
-for asset_id, destination, primary in expected_added:
+expected_added = {"detailer": "Detailer-KREA2.safetensors", "useful": "Verite_realism.safetensors",
+                  "instagram": "instagram_aesthetic_krea2.safetensors", "snof": "snofs_krea_v1_6.safetensors"}
+for asset_id, filename in expected_added.items():
     row = next(a for a in assets if a["id"] == asset_id)
-    assert row["destination"] == destination and row["urls"][0] == primary and row["nodes"] == [17]
-    assert {"on": False, "lora": PurePosixPath(destination).name, "strength": 1,
+    assert row["destination"] == f"loras/{filename}"
+    assert {"on": False, "lora": filename, "strength": 1,
             "strengthTwo": None} in main_loras
 assert raw_asset["urls"][0]=="https://civitai.red/api/download/models/3338923?fileId=3286313"
 assert len(raw_asset["urls"])==2 and raw_asset["urls"][1].startswith("https://huggingface.co/")
@@ -166,4 +182,4 @@ actual_context_excludes = {line.strip() for line in (ROOT / ".dockerignore").rea
                            if line.strip() and not line.lstrip().startswith("#")}
 assert actual_context_excludes == required_context_excludes, "Restore the release ZIP's root .dockerignore"
 
-print("Verified friendly workflow, 185 nodes, 304 links, raw iPhone defaults and package structure.")
+print("Verified friendly workflow, 188 nodes, 311 links, raw iPhone defaults and package structure.")

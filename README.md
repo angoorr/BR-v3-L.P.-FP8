@@ -8,13 +8,13 @@ The default canvas has 1.57 million pixels, versus 4.45 million at the former 16
 
 ## Two-pass RawGirl preset
 
-The main RawGirl route uses two ClownsharKSampler Beta passes with a shared RawGirl V2 FP8 checkpoint, fixed seed, CFG 1 and eta 0. Pass 1 completes all 12 Euler/beta steps at denoise 1 and uses Mila at 1.0 plus Smartphone Slider at 1.5. Pass 2 completes all 3 RES 4s Munthe-Kaas/KL optimal steps at denoise 0.27, receives the denoised latent from pass 1, and uses its own Mila-only model and prompt conditioning. Both set steps_to_run to -1 so the schedule can reach zero before decode. The saved text box stays in manual mode. The separate Depth Control sampler keeps its settings. [Gallery workflow metadata](https://civitai.red/api/v1/model-versions/3151907)
+Switch 24 starts OFF. The clean route uses RawGirl V2 FP8, Mila at 1.0, standard ComfyUI attention and the native KSampler with 12 Euler/beta steps, CFG 1 and denoise 1. Switch 24 ON restores the two complete ClownShark passes. The first uses Mila and Smartphone Slider. The second uses Mila and the first pass's denoised latent. Compare with a fixed manual prompt and the shared saved seed. [Checkpoint release](https://civarchive.com/models/2898370?modelVersionId=3338923) · [ComfyUI sampler source](https://github.com/Comfy-Org/ComfyUI/blob/914894e84ba3cf23011d29307f9b5b9c28f9768b/nodes.py)
 
 Color Correct is the last effect when **23 Master post effects** is ON. It starts at saturation -15. Temperature, hue, brightness and contrast stay at zero, with gamma at 1. Lower saturation to -20 for a stronger effect. Turning 23 OFF bypasses the entire final-effects chain, including Color Correct. The base preview remains before the effects. The final JPEG and final comparison image use the corrected result when 23 is ON.
 
 The image build installs the pinned EllangoK post-processing pack and only registers its `ColorCorrect` class. This avoids bringing the pack's other node names into the existing graph. The provider uses the already-installed OpenCV, Pillow, NumPy and Torch stack. [Color Correct implementation](https://github.com/EllangoK/ComfyUI-post-processing-nodes/blob/c49a05254795403648f2c1774b6f5ea39f96e7d5/post_processing/color_correct.py) · [Reference preset](https://civarchive.com/models/2796343/elusarcas-krea-2-smartphone-photography-slider-lora?modelVersionId=3151907) · [Linked sampling setup archive](https://api.pullpush.io/reddit/search/submission/?ids=1v2ns63)
 
-This source package builds a Linux AMD64 GPU Pod image and ships `Beyond_Reality_V3_Local_Qwen_UserFriendly.json` from the EASY project with raw iPhone defaults. Open **START HERE** and use the numbered control panel. The **Switch guide** just to its left explains each setting. The main RawGirl Krea2 route uses RawGirl V2 FP8, Mila and Smartphone Slider. Flyaways and the extra styling LoRAs start OFF. Camera look (20) and ISO 200 grain (21) start OFF. The master gate (23) starts ON for Color Correct. Extra skin texture, face and eye detailers, FameGrid, Realism Injector, CRT, MoreJPEG and Depth Control start disabled. The graph contains 185 nodes, four subgraphs and 304 links. Both ClownsharKSampler passes use the main checkpoint. The selected Krea2 image feeds the existing skin texture and post-processing route.
+This source package builds a Linux AMD64 GPU Pod image and ships `Beyond_Reality_V3_Local_Qwen_UserFriendly.json` from the EASY project with raw iPhone defaults. Open **START HERE** and use the numbered control panel. The **Switch guide** just to its left explains each setting. The main RawGirl Krea2 route uses RawGirl V2 FP8 and Mila. Switch 24 enables the Smartphone Slider preset. Flyaways and the extra styling LoRAs start OFF. Camera look (20) and ISO 200 grain (21) start OFF. The master gate (23) starts ON for Color Correct. Extra skin texture, face and eye detailers, FameGrid, Realism Injector, CRT, MoreJPEG and Depth Control start disabled. The graph contains 188 nodes, four subgraphs and 311 links. Both ClownsharKSampler passes use the main checkpoint. The selected Krea2 image feeds the existing skin texture and post-processing route.
 
 Node #17 selects `mila-volkov.safetensors` at 1.0 and `krea-smartphone-photo-slider.safetensors` at 1.5. Node #1370 selects Mila at 1.0. Set the private URL and token below to install that exact basename into `models/loras/`. Enter your exact training trigger in #1289. Both single-image inputs start with the included placeholder. Replace photo A for Qwen vision and photo B in #110 for Depth Control. Set your own files for batch mode.
 
@@ -81,31 +81,32 @@ The global and per-origin ceilings default to 96 connections. All enabled files 
 
 | Download order | Fixed files | Fresh ranges |
 | --- | --- | ---: |
-| Default workflow | RawGirl V2 FP8, Krea text encoder, Wan VAE, Smartphone Slider and other default-tier weights | 30, plus 2 for Mila |
+| Default workflow | RawGirl V2 FP8, Krea text encoder and Wan VAE | 19, plus 2 for Mila |
+| Early optional LoRAs | Smartphone Slider and the other original early LoRAs | 11 |
 | Auto prompting | Qwen3.8-27B GGUF and its vision projector | 12 + 5 |
 | Optional refinement and detail | SAM3.1, skin texture, upscale and detector assets | 14 |
 | Alternate checkpoint | Beyondrealism | 6 |
 | Depth Control | Depth Anything weights and depth LoRA | 3 + 2 |
 
-**DEFAULT WORKFLOW READY** means you can queue the saved workflow with manual prompting. The milestone requires authenticated JupyterLab, a registered ComfyUI graph, and verified Mila and Smartphone Slider LoRAs. Flyaways stays installed and starts disabled. **AUTO PROMPT MODELS READY** means ComfyUI sees the verified local Qwen and the vision projector is installed. Once both milestones appear, turn on **01 · Auto prompting**. Use the inspiration image controls for vision prompts. Wait for **TEMPLATE READY** before enabling optional refinements. Select a valid input image before enabling Depth Control.
+**DEFAULT WORKFLOW READY** means you can queue the saved workflow with manual prompting. The milestone requires authenticated JupyterLab, a registered ComfyUI graph, and verified RawGirl, the text encoder, Wan VAE and Mila. Optional LoRAs still queue at startup. **AUTO PROMPT MODELS READY** means ComfyUI sees the verified local Qwen and the vision projector is installed. Once both milestones appear, turn on **01 · Auto prompting**. Use the inspiration image controls for vision prompts. Before enabling a refinement, check that its weights are installed. **TEMPLATE READY** means the full configured set has verified. Select a valid input image before enabling Depth Control.
 
 For a character identity lookup HTTP 401, verify the value bound to `HF_TOKEN` is an active Hugging Face read token whose account can open the exact private character repository. If the token is fine-grained, grant it access to that repository. [Hugging Face token permissions](https://huggingface.co/docs/hub/security-tokens)
 
 The pinned ComfyUI queue validator follows connected inputs even when they will be evaluated lazily. For this workflow ID, a prompt hook limits validation to each audited static switch's selected branch. If you enable Depth Control, its model loaders still have to pass normal validation. The saved defaults and links are retained. The FP8 and Qwen 3.8 selections use the locked filenames. Detailer-KREA2 starts OFF and downloads in the same tier as Mila. [Pinned ComfyUI validator](https://github.com/Comfy-Org/ComfyUI/blob/914894e84ba3cf23011d29307f9b5b9c28f9768b/execution.py#L1037-L1079)
 
-HTTP 429 and 503 release the request and its extra-range slot before backoff. A shared Retry-After cooldown applies to the responding endpoint, including CDN redirects. Transfers preserve the next unwritten byte. The character check starts with the other model tasks. The workflow still requires its selected character before readiness.
+HTTP 429 and 503 release the request and its extra-range slot before backoff. A shared Retry-After cooldown applies to the responding endpoint, including CDN redirects. When every probe source is temporarily unavailable, the installer honors Retry-After and retries with backoff within a 90-second probe window. An available mirror can proceed immediately. Transfers preserve the next unwritten byte. The character check starts with the other model tasks. The workflow still requires its selected character before readiness.
 
 Large-file diagnostics report application slot wait, connector queue wait and admitted-to-first-byte elapsed time. Connector queue wait is included in admitted-to-first-byte time. Those timings describe the attempt that first received data.
 
 ## Weight manifest and startup budget
 
-All 29 fixed assets are hash-locked. RawGirl, SkinDetails and Real 3D use the exact Civitai file IDs first and HF only after verified size and SHA-256 equality. TextFusion, Flyaways and the styling LoRAs use their exact Civitai file IDs. Useful and SNOF require authorized access. The replacement Beyondrealism filename is pinned to the verified repository commit. Hugging Face reports the same SHA-256 and size as the previously selected file. Useful, Instagram and SNOF are available in node #17 with their toggles OFF. The following three files also install into node #17’s LoRA library. Smartphone Slider is enabled in pass 1. Detailed Emotions and Bettershi are available to select manually. They queue alongside Mila and each uses one range. Auto prompting uses the Qwen 3.8 27B Q5_K_P GGUF and its matching BF16 projector.
+All 29 fixed assets are hash-locked. Eight LoRAs download from the pinned public LoRA-Stack-Krea2 revision first. Seven match the prior locked sizes and SHA-256 hashes. The eighth, krea2_nud3.safetensors, replaces Bettershi in the optional character tier. Each original CivitAI source remains a fallback for its original file. Verite also has a verified second Hugging Face mirror ahead of its CivitAI sources. The downloader starts from the public mirror immediately when it passes the range probe. If the transfer breaks, a fallback can supply the next unwritten byte. The Clean RawGirl and two-pass presets keep their saved LoRA selections. [Pinned Hugging Face mirror](https://huggingface.co/angoorr/LoRA-Stack-Krea2/tree/f9e31f442ab50ac2861191a26b0714b9a23319d0)
 
-| Added file in `models/loras/` | Exact bytes | CivitAI metadata and access |
+| Added file in `models/loras/` | Exact bytes | Source and access |
 | --- | ---: | --- |
 | `krea-smartphone-photo-slider.safetensors` | 28,627,768 | File 3032561. CivitAI is primary, with the creator’s byte-identical public Hugging Face fallback. [Version metadata](https://civitai.com/api/v1/model-versions/3151907) · [Creator fallback](https://huggingface.co/reverentelusarca/elusarcas-krea2-smartphone-photography-lora/resolve/de7c66a2f0078d2c17bcc02b1802f3e84104f285/krea-smartphone-photo-slider.safetensors) |
-| `Emotions V1.safetensors` | 228,588,936 | File 3074188. Requires authorized `CIVITAI_TOKEN`. [Version metadata](https://civitai.com/api/v1/model-versions/3193133) |
-| `bettershi.safetensors` | 228,587,784 | Local name for CivitAI file 3173333. The anonymous nonzero range probe returned HTTP 206. [Version metadata](https://civitai.com/api/v1/model-versions/3288922) |
+| `Emotions V1.safetensors` | 228,588,936 | File 3074188. Public Hugging Face primary, original CivitAI fallback. [Version metadata](https://civitai.com/api/v1/model-versions/3193133) |
+| `krea2_nud3.safetensors` | 228,587,712 | Public Hugging Face primary. Available to select manually. |
 
 The full paths, source URLs and hashes are in `manifest/assets.lock.json`.
 
@@ -113,7 +114,7 @@ RunPod controls host-level Docker layer extraction. The downloader starts concur
 
 Fresh transfers use **86 ranges across 29 fixed files**, plus **two for the 457 MB Mila LoRA**, for **88 total** under the existing 96-connection ceiling. The 48.24 MB Flyaways file uses one range. The optional Depth Anything preprocessor gives up one range and uses three. The Qwen model and projector use twelve and five respectively. Useful, Instagram and SNOF use four, one and six respectively. The exact Flyaways source is Civitai version 3455266, file 3356094. The authenticated download must pass HTTP range, exact size, SHA-256 and Safetensors checks. [Civitai version metadata](https://civitai.com/api/v1/model-versions/3455266)
 
-The ten fixed files in the manual startup tier total **24.671 GB**, or about **25.128 GB** with Mila. The two auto-prompt files add **21.149 GB**. Other assets total **20.043 GB** and still queue at startup. Cold-start time also includes host image preparation, file verification and web readiness.
+The three fixed files required for manual startup total **21.950 GB**, or about **22.407 GB** with Mila. The two auto-prompt files add **21.149 GB**. Optional models still queue at startup. Cold-start time also includes host image preparation, file verification and web readiness.
 
 The totals describe fresh transfer geometry. A lower environment cap, a still-pending source probe, a cooldown, or a resumed download using its earlier range layout can change how many requests are active at a given moment. The installer preserves the old layout during resume and keeps the actual socket budget enforced. Every range checks HTTP 206 and the exact Content-Range, and the whole file passes SHA-256 and format verification before publication.
 
@@ -155,7 +156,7 @@ The linked local GitHub pack is vendored at the revision in `manifest/local-node
 
 The pinned SkinDetailer resolver maps only the old SkinContrast label to its exact local weight, preserving the JSON and avoiding the provider's current ClearReality default. The public provider's additional settings are its own defaults. The pinned LayerStyle Advance code supplies HumanPartsUltra and uses the locked ONNX file plus all three VITMatte files. The template keeps one OpenCV contrib and one ONNX Runtime provider, checks guided filtering and keeps the genuine required dependency imports. RES4LYF supplies the saved beta57 scheduler. Local prompting uses the pinned llama.cpp binary distribution, the Qwen GGUF and its mmproj in the same folder. Its GPU inference path must be checked separately from editor discovery.
 
-The historical KJNodes SageAttention path is optional in the saved routing. Compatible Blackwell SageAttention execution has not been verified for that optional route. The default route uses the saved Comfy Kitchen attention backend. Historical alternate INT8, exact private SkinDetailer behavior, optional SageAttention and GPU semantics need real inference tests. Use the evidence table for what passed locally.
+The historical KJNodes SageAttention path is optional in the saved routing. Compatible Blackwell SageAttention execution has not been verified for that optional route. The clean route uses standard ComfyUI attention. Switch 06 controls the attention patch on the two-pass route. Historical alternate INT8, exact private SkinDetailer behavior, optional SageAttention and GPU semantics need real inference tests. Use the evidence table for what passed locally.
 
 ### Prior failure checks
 
@@ -163,7 +164,7 @@ The historical KJNodes SageAttention path is optional in the saved routing. Comp
 |---|---|
 | RP-01, RP-02, RP-03 | Disposable post-onboarding profile, browser diagnostics and narrow canceled-request handling, genuine Caddy browser auth and WebSocket, checked publication. |
 | RP-04, RP-05 | Independent service and workflow status, required backend registry and model discovery, authenticated readiness, release digest. |
-| RP-06, RP-07 | Authorized Civitai first, same-digest mirrors, exact HTTP range recovery, progress and finalization, zstd and layer-count checks against the platform manifest. |
+| RP-06, RP-07 | Preferred per-file sources and same-digest mirrors, exact HTTP range recovery, progress and finalization, zstd and layer-count checks against the platform manifest. |
 | KOO-01, RL-01 | Named import/native checks, one OpenCV and ONNX provider. This Impact Pack pin declares SAM1 and does not require the separately failing SAM2 Git requirement. |
 | AYO-01, AYO-02 | Version/hash-guarded LiteGraph repair, authenticated served-asset digest, real export reopen, sanitized frontend exception evidence. The graph has no Impact PreviewBridge placeholder. |
 | Historical service failures | Jupyter secret adapter, independently running gateways and installer, credentials excluded from app child processes, positive/negative HTTP checks in CI. |
@@ -172,6 +173,6 @@ See `VALIDATION.md` for observed results and pending checks.
 
 ## RawGirl V2 FP8 defaults
 
-Use the standard loader with 05 OFF and its dtype on default. Keep 14 OFF for RawGirl. Mila supplies identity conditioning in both passes. Flyaways can be enabled manually in pass 1. The other installed LoRAs, including Detailer-KREA2 (Civitai version 3068874, file 2947586, 11,524,152 bytes), are available in node #17. The checkpoint creator recommends concrete lighting, fabrics, lived-in backgrounds and deep focus. [RawGirl V2 release](https://civarchive.com/models/2898370?modelVersionId=3338923)
+Use the standard loader with 05 OFF and its dtype on default. Keep 14 OFF for RawGirl. Mila supplies identity conditioning on both routes. Enable Flyaways in node #17 when using switch 24. The other installed LoRAs, including Detailer-KREA2 (Civitai version 3068874, file 2947586, 11,524,152 bytes), are available in node #17. The checkpoint creator recommends concrete lighting, fabrics, lived-in backgrounds and deep focus. [RawGirl V2 release](https://civarchive.com/models/2898370?modelVersionId=3338923)
 
 The Qwen preset uses the requested main file and its BF16 vision projector with the existing llama.cpp path. The publisher's FastMTP sidecar and custom runtime patch are a separate acceleration option. [Qwen model card](https://huggingface.co/HauhauCS/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-MTP-GGUF)

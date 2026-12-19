@@ -29,8 +29,12 @@ CHUNK = 256 * 1024
 DIRECT_STAGE_MIN = 4_000_000_000
 MODEL_CONNECTION_CEILING = 96
 MAX_FILE_RANGES = 12
+PROBE_RETRY_WINDOW = 90
 PRIORITY_ASSETS = frozenset({"raw", "kclip"}) | AUTO_PROMPT_ASSET_IDS
-CHARACTER_TIER_ASSETS = frozenset({"detailed_emotions", "bettershi"})
+CHARACTER_TIER_ASSETS = frozenset({"detailed_emotions", "krea2_nud3"})
+EARLY_OPTIONAL_ASSETS = frozenset({
+    "smartphone_slider", "detailer", "details", "real3d", "textfusion", "candid", "flyaways",
+})
 
 class PublicResolver(ThreadedResolver):
     async def resolve(self, host, port=0, family=0):
@@ -173,7 +177,7 @@ class RangeScheduler:
 
 class SourceBusy(OSError):
     def __init__(self, status, until):
-        super().__init__(f"HTTP {status}: source cooling down")
+        super().__init__(f"HTTP {status}: source cooling down" if status else "shared source cooldown")
         self.until = until
 
 
@@ -221,7 +225,7 @@ async def response(client, url, start, end, validator=None, *, anonymous=False, 
         endpoint = urlsplit(url).netloc
         until = max(cooldowns.get(endpoint, 0.0), cooldowns.get(source_url, 0.0))
         if until > time.monotonic():
-            raise SourceBusy(429, until)
+            raise SourceBusy(None, until)
         if isinstance(getattr(getattr(client, "connector", None), "_resolver", None), PublicResolver):
             check_url(url)
         if urlsplit(url).scheme != 'https' and not (client is not None and urlsplit(url).hostname=='127.0.0.1'):
@@ -459,11 +463,20 @@ async def locked(client,a,dest,lockdir,extra_slots=None,cooldowns=None):
         primary_token = a.get('primary_token')
         pending_probes = deque(enumerate(a['urls']))
         deferred_probes = {}
-        repeat_probes = True
-        while pending_probes:
-            index, url = pending_probes.popleft()
-            if not repeat_probes:
-                await asyncio.sleep(max(0.0, deferred_probes[index, url] - time.monotonic()))
+        probe_deadline = time.monotonic() + PROBE_RETRY_WINDOW
+        retry_counts = {}
+        while pending_probes or (not sources and deferred_probes):
+            if pending_probes:
+                index, url = pending_probes.popleft()
+            else:
+                probe = min(deferred_probes, key=deferred_probes.get)
+                retry_at = deferred_probes.pop(probe)
+                if retry_at >= probe_deadline:
+                    break
+                await asyncio.sleep(max(0.0, retry_at - time.monotonic()))
+                if time.monotonic() >= probe_deadline:
+                    break
+                index, url = probe
             if index == 0 and primary_token and not os.getenv(primary_token, '').strip():
                 log(f'{dest.name}: set {primary_token} to enable the primary source; checking any verified alternates')
                 continue
@@ -480,15 +493,18 @@ async def locked(client,a,dest,lockdir,extra_slots=None,cooldowns=None):
                         tag = r.headers.get('ETag','')
                         if tag.startswith('"') and tag.endswith('"'):
                             a.setdefault('_etags',{})[url] = tag
+                        if index == 0 and a.get("verified_mirror_primary"):
+                            # Recovery sources remain available to move_piece, which checks the range and final hash.
+                            sources.extend(fallback for _, fallback in pending_probes)
+                            break
             except (OSError,aiohttp.ClientError,asyncio.IncompleteReadError) as e:
                 if isinstance(e, SourceBusy):
-                    deferred_probes[index, url] = e.until
+                    probe = (index, url)
+                    attempt = retry_counts.get(probe, 0)
+                    retry_counts[probe] = attempt + 1
+                    deferred_probes[probe] = max(e.until, time.monotonic() + min(8, 2 ** min(attempt, 3)))
                 reason=str(e) if type(e) in (OSError,CivitaiUnauthorized,SourceBusy) else type(e).__name__
                 log(f'{dest.name}: range probe at {urlsplit(url).hostname} failed ({reason})')
-            if not pending_probes and not sources and repeat_probes and deferred_probes:
-                repeat_probes = False
-                for probe, until in sorted(deferred_probes.items(), key=lambda item: item[1]):
-                    pending_probes.append(probe)
         if not sources:
             if a.get("gated") and primary_token == "HF_TOKEN":
                 raise InstallIssue(
@@ -498,7 +514,7 @@ async def locked(client,a,dest,lockdir,extra_slots=None,cooldowns=None):
                 )
             raise RuntimeError("No compatible range source for " + dest.name + ". Supply a direct same-hash mirror")
         if sources[0] in a.get("anonymous_urls", ()):
-            log(f"{dest.name}: using the verified public fallback without an authorization header")
+            log(f"{dest.name}: using a verified public source without an authorization header")
         discovered_size = not a.get('bytes')
         a['bytes']=size
         if discovered_size and await asyncio.to_thread(verify,dest,a):
@@ -686,9 +702,10 @@ async def main():
         log(f"Fixed range plan: {fixed_ranges}/{MODEL_CONNECTION_CEILING} fresh ranges"
             + (f"; up to {min(2, character_budget)} for the character" if enabled else ""))
         foreground = [asset for asset in assets if asset.get("id") in DEFAULT_ASSET_IDS]
+        early_assets = [asset for asset in assets if asset.get("id") in DEFAULT_ASSET_IDS | EARLY_OPTIONAL_ASSETS]
         prompting = [asset for asset in assets if asset.get("id") in AUTO_PROMPT_ASSET_IDS]
         character_tier = [asset for asset in assets if asset.get("id") in CHARACTER_TIER_ASSETS]
-        early_ids = DEFAULT_ASSET_IDS | AUTO_PROMPT_ASSET_IDS | CHARACTER_TIER_ASSETS
+        early_ids = DEFAULT_ASSET_IDS | EARLY_OPTIONAL_ASSETS | AUTO_PROMPT_ASSET_IDS | CHARACTER_TIER_ASSETS
         background = [asset for asset in assets if asset.get("id") not in early_ids]
         background.sort(key=lambda asset: (asset.get("id") != "beyond", asset.get("id") in {"depth", "depthlora"}))
         log("All configured files queued at startup. Core and Qwen have priority, then Beyondrealism ahead of Depth Control.")
@@ -696,7 +713,10 @@ async def main():
             async with asyncio.TaskGroup() as group:
                 prompting_jobs = [group.create_task(task(asset)) for asset in prompting]
                 early_jobs = ([group.create_task(task(None))] if enabled else [])
-                early_jobs.extend(group.create_task(task(asset)) for asset in foreground)
+                optional_early_jobs = []
+                for asset in early_assets:
+                    jobs = early_jobs if asset["id"] in DEFAULT_ASSET_IDS else optional_early_jobs
+                    jobs.append(group.create_task(task(asset)))
                 background_jobs = [group.create_task(task(asset)) for asset in (*character_tier, *background)]
 
                 async def finish_prompting():
@@ -715,7 +735,8 @@ async def main():
                         mark_verified(READY_FILE)
                         log("Default-route weights verified")
                 prompting_results = await prompt_result
-            results = [*early_results, *prompting_results, *(job.result() for job in background_jobs)]
+            results = [*early_results, *prompting_results,
+                       *(job.result() for job in (*optional_early_jobs, *background_jobs))]
         if not all(results):
             raise SystemExit("Model installation incomplete")
     log("All configured weights verified")

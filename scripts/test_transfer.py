@@ -30,6 +30,9 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
             start,end=map(int,req.headers['Range'][6:].split('-'))
             self.log.append((req.path,start,end))
             self.request_auth.append((req.path, req.headers.get("Authorization")))
+            if start == end and self.probe_failures:
+                status, retry = self.probe_failures.pop(0)
+                return web.Response(status=status, headers={"Retry-After": retry})
             if req.path == "/gated":
                 return web.Response(status=403)
             if self.parallel_payloads is not None and end > start:
@@ -84,10 +87,34 @@ class Transfers(unittest.IsolatedAsyncioTestCase):
         self.dest=self.root/'small.safetensors'
         self.asset=dict(destination='odd/small.safetensors',urls=[self.url+'/a',self.url+'/b'],bytes=len(self.raw),sha256=hashlib.sha256(self.raw).hexdigest())
         self.client=ClientSession()
+        self.probe_failures=[]
     async def asyncTearDown(self):
         await self.client.close();await self.server.cleanup();self.tmp.cleanup()
     async def run_transfer(self):
         await m.locked(self.client,self.asset,self.dest,self.stage)
+
+    async def test_range_probe_recovers_after_two_retryable_responses(self):
+        self.asset["urls"] = [self.url + "/a"]
+        self.probe_failures = [(503, "0"), (429, "0")]
+        await asyncio.wait_for(self.run_transfer(), 8)
+        self.assertEqual([path for path, start, end in self.log if start == end], ["/a"] * 3)
+        self.assertEqual(self.dest.read_bytes(), self.raw)
+
+    async def test_verified_primary_defers_fallback_and_retains_bytes_on_recovery(self):
+        self.asset["verified_mirror_primary"] = True
+        self.actions = ["cut"]
+        await self.run_transfer()
+        self.assertEqual(self.log, [("/a", 0, 0), ("/a", 0, len(self.raw)-1), ("/b", 1300, len(self.raw)-1)])
+        self.assertEqual(self.dest.read_bytes(), self.raw)
+
+    async def test_range_probe_honors_retry_after_beyond_deadline(self):
+        self.asset["urls"] = [self.url + "/a"]
+        self.probe_failures = [(429, "600")]
+        async with asyncio.timeout(2):
+            with self.assertRaisesRegex(RuntimeError, "No compatible range source"):
+                await self.run_transfer()
+        self.assertEqual(self.log, [("/a", 0, 0)])
+        self.assertFalse(self.dest.exists())
     async def test_main_installs_private_character_alongside_fixed_lora(self):
         base = "https://huggingface.co/fixture/private/resolve/"
         name = "extra-character.safetensors"
@@ -491,9 +518,10 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(counts), 29)
         self.assertEqual(sum(counts.values()), 86)
         self.assertEqual({key: counts[key] for key in m.CHARACTER_TIER_ASSETS},
-                         {"detailed_emotions": 1, "bettershi": 1})
+                         {"detailed_emotions": 1, "krea2_nud3": 1})
         self.assertEqual(counts["smartphone_slider"], 1)
-        self.assertIn("smartphone_slider", m.DEFAULT_ASSET_IDS)
+        self.assertIn("smartphone_slider", m.EARLY_OPTIONAL_ASSETS)
+        self.assertEqual(m.DEFAULT_ASSET_IDS, {"raw", "kclip", "wan"})
         self.assertEqual([counts[k] for k in ("raw", "kclip")], [8, 8])
         self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
         self.assertEqual([counts[k] for k in ("wan", "depthlora", "mmproj")], [3, 2, 5])
@@ -576,6 +604,9 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                 await release_projector.wait()
             if model_id == "detailed_emotions":
                 await release_optional.wait()
+            if model_id == "flyaways":
+                await release_optional.wait()
+                raise m.InstallIssue("simulated early-tier LoRA rate limit")
             if model_id == "depth":
                 self.assertFalse(ready.is_file())
                 self.assertFalse(prompt_ready.is_file())

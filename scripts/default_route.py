@@ -9,7 +9,7 @@ AUTO_PROMPT_READY_FILE = Path("/run/beyondreality-auto-prompt-weights-ready")
 FULL_STATUS = Path("/run/beyondreality-status.json")
 
 DEFAULT_ASSET_IDS = frozenset({
-    "smartphone_slider", "detailer", "raw", "kclip", "wan", "details", "real3d", "textfusion", "candid", "flyaways",
+    "raw", "kclip", "wan",
 })
 AUTO_PROMPT_ASSET_IDS = frozenset({"gguf", "mmproj"})
 
@@ -21,7 +21,7 @@ SWITCH_CONTROLS = {
     "1316": "1315", "1318": "1317", "1320": "1319", "1321": "1319",
     "1322": "1319", "1326": "1325", "1328": "1327",
     "1330": "1329", "1332": "1331", "1334": "1333", "1336": "1335",
-    "1338": "1337", "1340": "1339",
+    "1338": "1337", "1340": "1339", "1378": "1376",
 }
 
 

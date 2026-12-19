@@ -93,14 +93,25 @@ def check_prompt(source, compiled):
     assert compiled["1374"]["inputs"]["clip"] == compiled["1375"]["inputs"]["clip"] == ["1370", 1]
     assert compiled["1374"]["inputs"]["text"] == compiled["18"]["inputs"]["text"]
     assert second["inputs"]["latent_image"] == ["1059", 1]
-    assert all(compiled[str(node)]["inputs"]["samples"] == ["1366", 0] for node in (14,1084))
+    baseline = compiled["1377"]
+    assert baseline["class_type"] == "KSampler"
+    inputs = baseline["inputs"]
+    assert tuple(inputs[key] for key in ("sampler_name", "scheduler", "steps", "denoise", "cfg")) == ("euler", "beta", 12, 1.0, 1.0)
+    assert inputs["seed"] == first["inputs"]["seed"]
+    assert inputs["model"] == ["1371", 0]
+    assert inputs["positive"] == ["1374", 0] and inputs["negative"] == ["1375", 0]
+    route = compiled["1378"]
+    assert route["class_type"] == "ComfySwitchNode"
+    assert route["inputs"] == {"on_false": ["1377", 0], "on_true": ["1366", 0], "switch": ["1376", 0]}
+    assert compiled["1376"]["inputs"]["value"] is False
+    assert all(compiled[str(node)]["inputs"]["samples"] == ["1378", 0] for node in (14,1084))
     correction = compiled["1367"]
     assert correction["class_type"] == "ColorCorrect"
     assert correction["inputs"]["saturation"] == -15
     assert compiled["1340"]["inputs"]["on_true"] == ["1367", 0]
     fixed = compiled["1281"]["inputs"]
     assert (fixed["width"], fixed["height"], fixed["batch_size"]) == (1088, 1440, 1)
-    assert all(compiled[str(node)]["inputs"]["latent_image"] == ["1281", 0] for node in (1059,1191))
+    assert all(compiled[str(node)]["inputs"]["latent_image"] == ["1281", 0] for node in (1059,1191,1377))
     assert compiled["113"]["inputs"]["latent"] == ["1281", 0]
     final = compiled["1368"]["inputs"]
     assert (final["width"], final["height"], final["crop"], final["image"]) == (1080, 1440, "center", ["1340", 0])

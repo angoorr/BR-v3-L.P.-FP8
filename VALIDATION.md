@@ -1,5 +1,15 @@
 # Validation record
 
+## Hugging Face LoRA mirrors
+
+All eight new primary URLs and the secondary Verite URL returned HTTP 206 for bytes 1–1 with the exact locked total. The seven unchanged files match the original lock by published size and LFS SHA-256. The replacement is locked to its own published size and LFS SHA-256. The installer verifies the complete file and its format before publishing it. Both proposed CivArchive URLs returned HTTP 403, so the matching original CivitAI file IDs are retained for TextFusion and Emotions. The workflow, Dockerfile and runtime key are identical to Clean RawGirl.
+
+## Clean RawGirl route and transient model-source errors
+
+The supplied system log shows image preparation from 08:43:00 to 08:45:22 UTC. The container log shows eight failed LoRAs during repeated CivitAI 429 and 503 cooldowns. RawGirl, Mila, the Smartphone Slider and the Qwen pair verified. Two submitted PNGs already contain the residual texture. Each PNG is 1088 × 1440 and its paired JPEG is 1080 × 1440. This puts the texture upstream of the JPEG export. The new default bypasses the two-pass sampler, Smartphone Slider and attention patch. The experimental route remains under switch 24. The change does not establish which individual component produced the texture. A real CUDA render is needed to measure the improvement.
+
+Source validation, 57 transfer and CI checks, and Chromium import, reopen and queue validation on the pinned CPU backend passed. The range-probe fixture recovers after back-to-back 503 and 429 responses and verifies the resulting bytes. A second fixture checks that the client respects Retry-After beyond its retry window. The startup fixture verifies that manual readiness can be reached while an early LoRA is still pending and persists when it fails. Layer packaging and the model lock are identical to the previous release. [Retry-After semantics](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After)
+
 ## Full denoise schedules and LoRA download evidence
 
 RunPod started the image pull at 07:43:34 UTC and recorded the digest at 07:46:11 UTC, a 157-second pull including extraction. The published AMD64 manifest contains 13 layers and four payloads of 0.912, 1.447, 1.275 and 0.923 GB. The container started at 07:46:16 UTC. Local readiness arrived at 07:49:08 UTC, about 5m 36s after the first host create request. All model hashes and formats verified.

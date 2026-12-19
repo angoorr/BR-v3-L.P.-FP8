@@ -1478,5 +1478,29 @@
     "mode": 0,
     "pack": "ComfyUI",
     "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1376,
+    "type": "PrimitiveBoolean",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1377,
+    "type": "KSampler",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "root",
+    "id": 1378,
+    "type": "ComfySwitchNode",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
   }
 ]
