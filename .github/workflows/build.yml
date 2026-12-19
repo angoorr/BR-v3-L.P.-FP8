@@ -47,7 +47,8 @@ jobs:
           source ci/registry.sh
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/krea2-beyondreality"
           key=$(python ci/runtime_layers.py key)
-          tag="$image:runtime-$key"
+          tag="$image:runtime-zstd10-$key"
+          seed=
           if result=$(manifest_digest "$tag" 2>&1); then
             digest="$result"
           elif grep -Fq "$tag: not found" <<< "$result" || grep -Eiq 'manifest unknown|MANIFEST_UNKNOWN' <<< "$result"; then
@@ -56,21 +57,31 @@ jobs:
               echo "Validation will build the runtime locally. Publishing will seed the reusable runtime."
               exit 0
             fi
+            seed="$image:runtime-seed-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             docker buildx build --platform linux/amd64 --target runtime-base --provenance=false \
               --label "io.beyondreality.runtime-inputs=$key" \
-              --output type=image,push=true,compression=gzip,compression-level=9,force-compression=false \
-              --metadata-file "$RUNNER_TEMP/beyondreality-runtime.json" -t "$tag" .
+              --output type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=10,force-compression=true \
+              --metadata-file "$RUNNER_TEMP/beyondreality-runtime.json" -t "$seed" .
             digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/beyondreality-runtime.json")
-            [[ "$(manifest_digest "$tag")" == "$digest" ]]
+            [[ "$(manifest_digest "$seed")" == "$digest" ]]
           else
             printf 'Unable to resolve the registry runtime tag. %s\n' "$result" >&2
             exit 1
           fi
           base="$image@$digest"
-          docker buildx imagetools inspect --format '{{json .Image}}' "$base" |
-            jq -e --arg key "$key" '
-              .os == "linux" and .architecture == "amd64" and .config.Labels["io.beyondreality.runtime-inputs"] == $key
-            ' >/dev/null
+          docker buildx imagetools inspect --format '{{json .Image}}' "$base" > "$RUNNER_TEMP/beyondreality-runtime-config.json"
+          jq -e --arg key "$key" '
+            .os == "linux" and .architecture == "amd64" and .config.Labels["io.beyondreality.runtime-inputs"] == $key
+          ' "$RUNNER_TEMP/beyondreality-runtime-config.json" >/dev/null
+          cuda=$(amd64_ref "$(python ci/runtime_layers.py cuda-ref)")
+          docker buildx imagetools inspect --format '{{json .Image}}' "$cuda" > "$RUNNER_TEMP/beyondreality-cuda-config.json"
+          amd64_manifest "$base" "$RUNNER_TEMP/beyondreality-base.json"
+          python ci/runtime_layers.py verify-cuda "$RUNNER_TEMP/beyondreality-cuda-config.json" \
+            "$RUNNER_TEMP/beyondreality-runtime-config.json" "$RUNNER_TEMP/beyondreality-base.json"
+          if [[ -n "$seed" ]]; then
+            docker buildx imagetools create --prefer-index=false --tag "$tag" "$base"
+            [[ "$(manifest_digest "$tag")" == "$digest" ]]
+          fi
           echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "Pinned runtime base: $base" >> "$GITHUB_STEP_SUMMARY"
       - name: Export fresh browser evidence
@@ -98,13 +109,18 @@ jobs:
             outputs/evidence/*-browser.json
           if-no-files-found: error
           retention-days: 7
-      - name: Build and smoke-test validated runtime
+      - name: Check fresh browser evidence
+        run: |
+          run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
+          python scripts/check_ci_result.py outputs/evidence "$run"
+      - name: Build and smoke-test validated runtime locally
+        if: github.event_name != 'workflow_dispatch' || !inputs.publish_candidate
         env:
           RUNTIME_BASE: ${{ steps.runtime.outputs.base }}
         run: |
           run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
-          python scripts/check_ci_result.py outputs/evidence "$run"
-          docker buildx build --platform linux/amd64 --load -t beyondreality:validation \
+          docker buildx build --platform linux/amd64 -t beyondreality:validation \
+            --output type=docker,compression=gzip,force-compression=true \
             --build-arg RUNTIME_BASE="$RUNTIME_BASE" --build-arg PREFLIGHT_RUN="$run" .
           docker run --rm --entrypoint /opt/venv/bin/python beyondreality:validation /usr/local/lib/beyondreality/require_runtime.py "$run"
       - name: Publish private candidate if selected
@@ -125,14 +141,15 @@ jobs:
           candidate="$image:candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           docker buildx build --platform linux/amd64 \
             --build-arg RUNTIME_BASE="$RUNTIME_BASE" --build-arg PREFLIGHT_RUN="$run" \
-            --output type=image,push=true,compression=gzip,compression-level=9,force-compression=false \
+            --output type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=10,force-compression=false \
             --metadata-file "$RUNNER_TEMP/beyondreality-metadata.json" -t "$candidate" .
           digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/beyondreality-metadata.json")
           [[ "$(manifest_digest "$candidate")" == "$digest" ]]
-          amd64_manifest "$RUNTIME_BASE" "$RUNNER_TEMP/beyondreality-base.json"
           amd64_manifest "$image@$digest" "$RUNNER_TEMP/beyondreality-candidate.json"
           python ci/runtime_layers.py verify "$RUNNER_TEMP/beyondreality-base.json" "$RUNNER_TEMP/beyondreality-candidate.json" \
             > "$RUNNER_TEMP/beyondreality-layer-reuse.json"
+          docker pull --platform linux/amd64 "$image@$digest"
+          docker run --rm --entrypoint /opt/venv/bin/python "$image@$digest" /usr/local/lib/beyondreality/require_runtime.py "$run"
           release="$image:sha-$GITHUB_SHA"
           docker buildx imagetools create --prefer-index=false --tag "$release" "$image@$digest"
           [[ "$(manifest_digest "$release")" == "$digest" ]]
@@ -159,7 +176,9 @@ jobs:
               $previous[0].layers as $before |
               $current[0].layers as $after |
               [$after[] | . as $layer | select(any($before[]; .digest == $layer.digest))] as $shared |
-              "Previous compressed bytes: \($before | map(.size) | add); shared layers: \($shared|length); shared compressed bytes: \($shared | map(.size) | add // 0)"
+              ($before | map(.size) | add) as $old_bytes |
+              ($after | map(.size) | add) as $new_bytes |
+              "Baseline compressed bytes: \($old_bytes); new compressed bytes: \($new_bytes); bytes saved: \($old_bytes - $new_bytes); shared layers: \($shared|length); shared compressed bytes: \($shared | map(.size) | add // 0)"
             ' >> "$GITHUB_STEP_SUMMARY"
           fi
           if [[ -n "$DOCKERHUB_IMAGE" ]]; then
