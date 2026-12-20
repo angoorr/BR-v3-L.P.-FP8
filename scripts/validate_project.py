@@ -12,7 +12,7 @@ def read(relative):
 workflow_path=ROOT/"workflows"/WORKFLOW_NAME
 raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-expected_sha256="55e779b52426f26c5c47b160712c304451c41478d291caa1ffd9f87decc766f4"
+expected_sha256="921597a6f72f29a35ae5fd508e7679382f6f7ef1adef442f05eee1250001e87a"
 actual_sha256=hashlib.sha256(raw).hexdigest()
 if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
     raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
@@ -20,13 +20,15 @@ if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
                      f"and {audit['sha256']} in the manifest. Commit both from the same ZIP.")
 graph=json.loads(raw)
 scopes=list(stages(graph))
-assert len(scopes)==5
-assert sum(len(g["nodes"]) for g in scopes)==178
-assert sum(len(g["links"]) for g in scopes)==290
+assert len(scopes)==6
+assert sum(len(g["nodes"]) for g in scopes)==183
+assert sum(len(g["links"]) for g in scopes)==306
 topology(graph)
 main_nodes = {node["id"]: node for node in graph["nodes"]}
-assert [node["id"] for node in graph["nodes"] if node["type"] == "ClownsharKSampler_Beta"] == [1059]
-assert main_nodes[1059]["widgets_values"][:7] == [1.0, "linear/euler", "simple", 8, -1, 1, 1.0]
+original_sampler = main_nodes[1059]
+assert original_sampler["type"] == "e9215e72-9549-4dfb-9e90-c510d2e94e14"
+assert original_sampler["widgets_values"] == [1, 8, "simple", 1, 1.450000000000009, "euler_ancestral"]
+assert not any(node["type"] == "ClownsharKSampler_Beta" for node in graph["nodes"])
 switches = {n["id"]: n["widgets_values"][0] for n in graph["nodes"] if n["type"] == "PrimitiveBoolean"}
 assert len(switches) == 23
 assert switches[1369] is False
@@ -165,4 +167,4 @@ actual_context_excludes = {line.strip() for line in (ROOT / ".dockerignore").rea
                            if line.strip() and not line.lstrip().startswith("#")}
 assert actual_context_excludes == required_context_excludes, "Restore the release ZIP's root .dockerignore"
 
-print("Verified friendly workflow, 178 nodes, 290 links, raw iPhone defaults and package structure.")
+print("Verified friendly workflow, 183 nodes, 306 links, raw iPhone defaults and package structure.")

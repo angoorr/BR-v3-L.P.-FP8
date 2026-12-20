@@ -3546,19 +3546,20 @@
     },
     {
       "id": 1059,
-      "type": "ClownsharKSampler_Beta",
+      "type": "e9215e72-9549-4dfb-9e90-c510d2e94e14",
       "pos": [
         1216.5350014374576,
         3089.698850197281
       ],
       "size": [
         420,
-        407
+        370
       ],
-      "flags": {},
+      "flags": {
+        "collapsed": false
+      },
       "order": 80,
       "mode": 0,
-      "title": "Main pass | ClownShark Euler / simple / 8 complete",
       "inputs": [
         {
           "name": "model",
@@ -3581,21 +3582,8 @@
           "link": 3131
         },
         {
-          "name": "sigmas",
-          "type": "SIGMAS",
-          "shape": 7,
-          "link": null
-        },
-        {
-          "name": "guides",
-          "type": "GUIDES",
-          "shape": 7,
-          "link": null
-        },
-        {
-          "name": "options",
-          "type": "OPTIONS",
-          "shape": 7,
+          "name": "noise_seed",
+          "type": "INT",
           "link": null
         }
       ],
@@ -3607,34 +3595,92 @@
             3005,
             3175
           ]
-        },
-        {
-          "name": "denoised",
-          "type": "LATENT",
-          "links": null
-        },
-        {
-          "name": "options",
-          "type": "OPTIONS",
-          "links": null
         }
       ],
       "properties": {
-        "Node name for S&R": "ClownsharKSampler_Beta"
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.5.2"
+        },
+        "proxyWidgetErrorQuarantine": [
+          {
+            "originalEntry": [
+              "1184",
+              "seed"
+            ],
+            "reason": "missingSourceWidget",
+            "attemptedAtVersion": 1
+          },
+          {
+            "originalEntry": [
+              "1057",
+              "control_after_generate"
+            ],
+            "reason": "missingSubgraphInput",
+            "attemptedAtVersion": 1
+          },
+          {
+            "originalEntry": [
+              "1184",
+              "control_after_generate"
+            ],
+            "reason": "missingSourceWidget",
+            "attemptedAtVersion": 1
+          },
+          {
+            "originalEntry": [
+              "1184",
+              "base_sampler"
+            ],
+            "reason": "missingSourceWidget",
+            "attemptedAtVersion": 1
+          },
+          {
+            "originalEntry": [
+              "1184",
+              "delta"
+            ],
+            "reason": "missingSourceWidget",
+            "attemptedAtVersion": 1
+          },
+          {
+            "originalEntry": [
+              "1184",
+              "spectrum_beta"
+            ],
+            "reason": "missingSourceWidget",
+            "attemptedAtVersion": 1
+          },
+          {
+            "originalEntry": [
+              "1184",
+              "transform"
+            ],
+            "reason": "missingSourceWidget",
+            "attemptedAtVersion": 1
+          }
+        ],
+        "previewExposures": []
       },
       "widgets_values": [
-        1.0,
-        "linear/euler",
-        "simple",
-        8,
-        -1,
         1,
-        1.0,
-        109542645839864,
-        "fixed",
-        "standard",
-        true
+        8,
+        "simple",
+        1,
+        1.450000000000009,
+        "euler_ancestral"
       ],
+      "widgets_values_named": {
+        "cfg": 1,
+        "steps": 8,
+        "scheduler": "simple",
+        "denoise": 1,
+        "spectrum_beta": 1.450000000000009,
+        "base_sampler": "euler_ancestral"
+      },
       "color": "#322",
       "bgcolor": "#533"
     },
@@ -7083,7 +7129,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "The main route runs one full ClownShark pass with Euler/simple, 8 steps, CFG 1 and denoise 1. Eta 1 supplies ancestral noise. The fixed seed is shared with the older one-pass preset. Final export is 1080 × 1440 JPEG."
+        "The main route uses the original Speed Spectral Diff. High Res Sampler with Euler ancestral, the simple scheduler, eight full steps, CFG 1 and denoise 1. The final export is 1080 × 1440 JPEG."
       ]
     },
     {
@@ -13828,6 +13874,687 @@
           }
         ],
         "extra": {}
+      },
+      {
+        "id": "e9215e72-9549-4dfb-9e90-c510d2e94e14",
+        "version": 1,
+        "state": {
+          "lastGroupId": 80,
+          "lastNodeId": 1286,
+          "lastLinkId": 3151,
+          "lastRerouteId": 142
+        },
+        "revision": 0,
+        "config": {},
+        "name": "Speed Spectral Diff. High Res Sampler",
+        "inputNode": {
+          "id": -10,
+          "bounding": [
+            0,
+            60,
+            132.52734375,
+            290
+          ]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [
+            1085.497265625,
+            60,
+            128,
+            70
+          ]
+        },
+        "inputs": [
+          {
+            "id": "2102de63-b908-47ab-abb7-9eb078185f06",
+            "name": "model",
+            "type": "MODEL",
+            "linkIds": [
+              2443,
+              2444
+            ],
+            "localized_name": "modèle",
+            "pos": [
+              108.52734375,
+              84
+            ]
+          },
+          {
+            "id": "3bd06d08-0a5d-4041-affb-16a9158cf3fb",
+            "name": "positive",
+            "type": "CONDITIONING",
+            "linkIds": [
+              2445
+            ],
+            "localized_name": "positive",
+            "pos": [
+              108.52734375,
+              106
+            ]
+          },
+          {
+            "id": "58c29786-e8f5-4285-a312-76f6a945d4c1",
+            "name": "negative",
+            "type": "CONDITIONING",
+            "linkIds": [
+              2446
+            ],
+            "localized_name": "négative",
+            "pos": [
+              108.52734375,
+              128
+            ]
+          },
+          {
+            "id": "c0777335-c952-46c6-8bf9-fecc441e2979",
+            "name": "latent_image",
+            "type": "LATENT",
+            "linkIds": [
+              2448
+            ],
+            "localized_name": "image_latente",
+            "pos": [
+              108.52734375,
+              150
+            ]
+          },
+          {
+            "id": "e31da148-59fa-491d-a28b-8d2206cc3224",
+            "name": "noise_seed",
+            "type": "INT",
+            "linkIds": [],
+            "pos": [
+              108.52734375,
+              172
+            ]
+          },
+          {
+            "id": "2cf560a5-950e-424b-8717-0adec7f75497",
+            "name": "cfg",
+            "type": "FLOAT",
+            "linkIds": [
+              2782
+            ],
+            "pos": [
+              108.52734375,
+              194
+            ]
+          },
+          {
+            "id": "8e90d2e0-5f70-4d11-954a-53c9fe1d48f3",
+            "name": "steps",
+            "type": "INT",
+            "linkIds": [
+              2783
+            ],
+            "pos": [
+              108.52734375,
+              216
+            ]
+          },
+          {
+            "id": "fd563035-fae1-43c5-a618-2c1f71afae2e",
+            "name": "scheduler",
+            "type": "COMBO",
+            "linkIds": [
+              2784
+            ],
+            "pos": [
+              108.52734375,
+              238
+            ]
+          },
+          {
+            "id": "cea34a74-cdaf-4e78-bc97-f22e985cf7b1",
+            "name": "denoise",
+            "type": "FLOAT",
+            "linkIds": [
+              2785
+            ],
+            "pos": [
+              108.52734375,
+              260
+            ]
+          },
+          {
+            "id": "c31b262d-dbac-4461-863c-9e9ede85abdc",
+            "name": "spectrum_beta",
+            "type": "FLOAT",
+            "linkIds": [
+              2995
+            ],
+            "pos": [
+              108.52734375,
+              282
+            ]
+          },
+          {
+            "id": "343bbad7-a525-4f06-88a4-b1e4129c16dd",
+            "name": "base_sampler",
+            "type": "COMBO",
+            "linkIds": [
+              3073
+            ],
+            "pos": [
+              108.52734375,
+              304
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "id": "e2bec278-a9d0-4507-ba42-15e026c67007",
+            "name": "output",
+            "type": "LATENT",
+            "linkIds": [
+              2447
+            ],
+            "localized_name": "sortie",
+            "pos": [
+              1109.497265625,
+              84
+            ]
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 1055,
+            "type": "CFGGuider",
+            "pos": [
+              275,
+              801
+            ],
+            "size": [
+              270,
+              98
+            ],
+            "flags": {},
+            "order": 2,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "modèle",
+                "name": "model",
+                "type": "MODEL",
+                "link": 2444
+              },
+              {
+                "localized_name": "positive",
+                "name": "positive",
+                "type": "CONDITIONING",
+                "link": 2445
+              },
+              {
+                "localized_name": "négative",
+                "name": "negative",
+                "type": "CONDITIONING",
+                "link": 2446
+              },
+              {
+                "localized_name": "cfg",
+                "name": "cfg",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "cfg"
+                },
+                "link": 2782
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "GUIDE",
+                "name": "GUIDER",
+                "type": "GUIDER",
+                "links": [
+                  2440
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.27.0",
+              "Node name for S&R": "CFGGuider",
+              "ue_properties": {
+                "widget_ue_connectable": {},
+                "input_ue_unconnectable": {},
+                "version": "7.5.2"
+              }
+            },
+            "widgets_values": [
+              1
+            ],
+            "widgets_values_named": {
+              "cfg": 1
+            },
+            "color": "#223",
+            "bgcolor": "#335"
+          },
+          {
+            "id": 1056,
+            "type": "SamplerCustomAdvanced",
+            "pos": [
+              685.003515625,
+              60
+            ],
+            "size": [
+              275.49375,
+              106
+            ],
+            "flags": {},
+            "order": 3,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "bruit",
+                "name": "noise",
+                "type": "NOISE",
+                "link": 2439
+              },
+              {
+                "localized_name": "guide",
+                "name": "guider",
+                "type": "GUIDER",
+                "link": 2440
+              },
+              {
+                "localized_name": "échantillonneur",
+                "name": "sampler",
+                "type": "SAMPLER",
+                "link": 2774
+              },
+              {
+                "localized_name": "sigmas",
+                "name": "sigmas",
+                "type": "SIGMAS",
+                "link": 2442
+              },
+              {
+                "localized_name": "image_latente",
+                "name": "latent_image",
+                "type": "LATENT",
+                "link": 2448
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "sortie",
+                "name": "output",
+                "type": "LATENT",
+                "links": [
+                  2447
+                ]
+              },
+              {
+                "localized_name": "sortie_débruitée",
+                "name": "denoised_output",
+                "type": "LATENT",
+                "links": []
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.27.0",
+              "Node name for S&R": "SamplerCustomAdvanced",
+              "ue_properties": {
+                "widget_ue_connectable": {},
+                "input_ue_unconnectable": {},
+                "version": "7.5.2"
+              }
+            },
+            "color": "#2a363b",
+            "bgcolor": "#3f5159"
+          },
+          {
+            "id": 1057,
+            "type": "RandomNoise",
+            "pos": [
+              275,
+              443
+            ],
+            "size": [
+              270,
+              82
+            ],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "inputs": [],
+            "outputs": [
+              {
+                "localized_name": "BRUIT",
+                "name": "NOISE",
+                "type": "NOISE",
+                "links": [
+                  2439
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.27.0",
+              "Node name for S&R": "RandomNoise",
+              "ue_properties": {
+                "widget_ue_connectable": {},
+                "input_ue_unconnectable": {},
+                "version": "7.5.2"
+              }
+            },
+            "widgets_values": [
+              109542645839864,
+              "fixed"
+            ],
+            "widgets_values_named": {
+              "noise_seed": 109542645839864,
+              "control_after_generate": "fixed"
+            },
+            "color": "#223",
+            "bgcolor": "#335"
+          },
+          {
+            "id": 1054,
+            "type": "BasicScheduler",
+            "pos": [
+              275,
+              610
+            ],
+            "size": [
+              270,
+              106
+            ],
+            "flags": {},
+            "order": 1,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "modèle",
+                "name": "model",
+                "type": "MODEL",
+                "link": 2443
+              },
+              {
+                "localized_name": "planificateur",
+                "name": "scheduler",
+                "type": "COMBO",
+                "widget": {
+                  "name": "scheduler"
+                },
+                "link": 2784
+              },
+              {
+                "localized_name": "étapes",
+                "name": "steps",
+                "type": "INT",
+                "widget": {
+                  "name": "steps"
+                },
+                "link": 2783
+              },
+              {
+                "localized_name": "débruitage",
+                "name": "denoise",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "denoise"
+                },
+                "link": 2785
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "SIGMAS",
+                "name": "SIGMAS",
+                "type": "SIGMAS",
+                "links": [
+                  2442
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfy-core",
+              "ver": "0.27.0",
+              "Node name for S&R": "BasicScheduler",
+              "ue_properties": {
+                "widget_ue_connectable": {},
+                "input_ue_unconnectable": {},
+                "version": "7.5.2"
+              }
+            },
+            "widgets_values": [
+              "simple",
+              8,
+              1
+            ],
+            "widgets_values_named": {
+              "scheduler": "simple",
+              "steps": 8,
+              "denoise": 1
+            },
+            "color": "#223",
+            "bgcolor": "#335"
+          },
+          {
+            "id": 1184,
+            "type": "AiorbustSpeedHDSampler",
+            "pos": [
+              275,
+              60
+            ],
+            "size": [
+              285.003515625,
+              298
+            ],
+            "flags": {},
+            "order": 4,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "base_sampler",
+                "name": "base_sampler",
+                "type": "COMBO",
+                "widget": {
+                  "name": "base_sampler"
+                },
+                "link": 3073
+              },
+              {
+                "localized_name": "spectrum_beta",
+                "name": "spectrum_beta",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "spectrum_beta"
+                },
+                "link": 2995
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "sampler",
+                "name": "sampler",
+                "type": "SAMPLER",
+                "links": [
+                  2774
+                ]
+              }
+            ],
+            "properties": {
+              "cnr_id": "comfyui_fearnworksnodes",
+              "ver": "0.1.2",
+              "Node name for S&R": "AiorbustSpeedHDSampler",
+              "ue_properties": {
+                "widget_ue_connectable": {},
+                "input_ue_unconnectable": {},
+                "version": "7.6"
+              }
+            },
+            "widgets_values": [
+              "euler_ancestral",
+              "dwt",
+              "delta_optimal",
+              "custom",
+              "0.5,1.0",
+              0.01,
+              "0.85",
+              203.615097,
+              1.37,
+              1183768150,
+              "fixed"
+            ],
+            "widgets_values_named": {
+              "base_sampler": "euler_ancestral",
+              "transform": "dwt",
+              "mode": "delta_optimal",
+              "model_preset": "custom",
+              "scales": "0.5,1.0",
+              "delta": 0.01,
+              "manual_sigmas": "0.85",
+              "spectrum_A": 203.615097,
+              "spectrum_beta": 1.37,
+              "seed": 1183768150,
+              "control_after_generate": "fixed"
+            },
+            "color": "#3d2008",
+            "bgcolor": "#1c1209",
+            "boxcolor": "#e87a20"
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 2439,
+            "origin_id": 1057,
+            "origin_slot": 0,
+            "target_id": 1056,
+            "target_slot": 0,
+            "type": "NOISE"
+          },
+          {
+            "id": 2440,
+            "origin_id": 1055,
+            "origin_slot": 0,
+            "target_id": 1056,
+            "target_slot": 1,
+            "type": "GUIDER"
+          },
+          {
+            "id": 2442,
+            "origin_id": 1054,
+            "origin_slot": 0,
+            "target_id": 1056,
+            "target_slot": 3,
+            "type": "SIGMAS"
+          },
+          {
+            "id": 2443,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 1054,
+            "target_slot": 0,
+            "type": "MODEL"
+          },
+          {
+            "id": 2444,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 1055,
+            "target_slot": 0,
+            "type": "MODEL"
+          },
+          {
+            "id": 2445,
+            "origin_id": -10,
+            "origin_slot": 1,
+            "target_id": 1055,
+            "target_slot": 1,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 2446,
+            "origin_id": -10,
+            "origin_slot": 2,
+            "target_id": 1055,
+            "target_slot": 2,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 2448,
+            "origin_id": -10,
+            "origin_slot": 3,
+            "target_id": 1056,
+            "target_slot": 4,
+            "type": "LATENT"
+          },
+          {
+            "id": 2447,
+            "origin_id": 1056,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "LATENT"
+          },
+          {
+            "id": 2774,
+            "origin_id": 1184,
+            "origin_slot": 0,
+            "target_id": 1056,
+            "target_slot": 2,
+            "type": "SAMPLER"
+          },
+          {
+            "id": 2782,
+            "origin_id": -10,
+            "origin_slot": 5,
+            "target_id": 1055,
+            "target_slot": 3,
+            "type": "FLOAT"
+          },
+          {
+            "id": 2783,
+            "origin_id": -10,
+            "origin_slot": 6,
+            "target_id": 1054,
+            "target_slot": 2,
+            "type": "INT"
+          },
+          {
+            "id": 2784,
+            "origin_id": -10,
+            "origin_slot": 7,
+            "target_id": 1054,
+            "target_slot": 1,
+            "type": "COMBO"
+          },
+          {
+            "id": 2785,
+            "origin_id": -10,
+            "origin_slot": 8,
+            "target_id": 1054,
+            "target_slot": 3,
+            "type": "FLOAT"
+          },
+          {
+            "id": 2995,
+            "origin_id": -10,
+            "origin_slot": 9,
+            "target_id": 1184,
+            "target_slot": 1,
+            "type": "FLOAT"
+          },
+          {
+            "id": 3073,
+            "origin_id": -10,
+            "origin_slot": 10,
+            "target_id": 1184,
+            "target_slot": 0,
+            "type": "COMBO"
+          }
+        ],
+        "extra": {
+          "ue_links": [],
+          "links_added_by_ue": [],
+          "pixaromaGroups": []
+        }
       }
     ]
   },

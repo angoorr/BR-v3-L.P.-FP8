@@ -72,19 +72,32 @@ def check_prompt(source, compiled):
         assert got["class_type"]==original[node]["type"]
         assert got["inputs"][field]==original[node]["widgets_values"][0], (node,field)
     assert compiled["1236"]["inputs"]["weight_dtype"]=="default"
-    assert [node_id for node_id, value in compiled.items() if value["class_type"] == "ClownsharKSampler_Beta"] == ["1059"]
-    inputs = compiled["1059"]["inputs"]
-    assert tuple(inputs[key] for key in ("sampler_name", "scheduler", "steps", "denoise", "cfg")) == ("linear/euler", "simple", 8, 1.0, 1.0)
-    assert (inputs["eta"], inputs["steps_to_run"], inputs["seed"]) == (1.0, -1, 109542645839864)
-    assert inputs["model"] == ["1303", 0] and inputs["positive"] == ["18", 0] and inputs["negative"] == ["1071", 0]
-    assert all(compiled[str(node)]["inputs"]["samples"] == ["1059", 0] for node in (14,1084))
+    expected_classes = {1054: "BasicScheduler", 1055: "CFGGuider", 1056: "SamplerCustomAdvanced",
+                        1057: "RandomNoise", 1184: "AiorbustSpeedHDSampler"}
+    for node_id, class_type in expected_classes.items():
+        assert compiled[f"1059:{node_id}"]["class_type"] == class_type
+    scheduler = compiled["1059:1054"]["inputs"]
+    assert (scheduler["scheduler"], scheduler["steps"], scheduler["denoise"]) == ("simple", 8, 1.0)
+    assert scheduler["model"] == ["1303", 0]
+    guider = compiled["1059:1055"]["inputs"]
+    assert (guider["cfg"], guider["model"], guider["positive"], guider["negative"]) == (1.0, ["1303", 0], ["18", 0], ["1071", 0])
+    assert compiled["1059:1057"]["inputs"]["noise_seed"] == 109542645839864
+    spectral = compiled["1059:1184"]["inputs"]
+    assert tuple(spectral[key] for key in ("base_sampler", "transform", "mode", "model_preset", "scales",
+                                          "delta", "manual_sigmas", "spectrum_A", "spectrum_beta", "seed")) == (
+        "euler_ancestral", "dwt", "delta_optimal", "custom", "0.5,1.0", 0.01, "0.85", 203.615097,
+        1.450000000000009, 1183768150)
+    assert compiled["1059:1056"]["inputs"] == {
+        "noise": ["1059:1057", 0], "guider": ["1059:1055", 0], "sampler": ["1059:1184", 0],
+        "sigmas": ["1059:1054", 0], "latent_image": ["1281", 0]}
+    assert all(compiled[str(node)]["inputs"]["samples"] == ["1059:1056", 0] for node in (14,1084))
     correction = compiled["1367"]
     assert correction["class_type"] == "ColorCorrect"
     assert correction["inputs"]["saturation"] == -15
     assert compiled["1340"]["inputs"]["on_true"] == ["1367", 0]
     fixed = compiled["1281"]["inputs"]
     assert (fixed["width"], fixed["height"], fixed["batch_size"]) == (1088, 1440, 1)
-    assert all(compiled[str(node)]["inputs"]["latent_image"] == ["1281", 0] for node in (1059,1191))
+    assert compiled["1191"]["inputs"]["latent_image"] == ["1281", 0]
     assert compiled["113"]["inputs"]["latent"] == ["1281", 0]
     final = compiled["1368"]["inputs"]
     assert (final["width"], final["height"], final["crop"], final["image"]) == (1080, 1440, "center", ["1340", 0])

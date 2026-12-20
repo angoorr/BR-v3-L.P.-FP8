@@ -1393,14 +1393,6 @@
   },
   {
     "scope": "root",
-    "id": 1059,
-    "type": "ClownsharKSampler_Beta",
-    "mode": 0,
-    "pack": "RES4LYF",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
     "id": 1367,
     "type": "ColorCorrect",
     "mode": 0,
@@ -1422,5 +1414,53 @@
     "mode": 0,
     "kind": "backend",
     "pack": "ComfyUI"
+  },
+  {
+    "scope": "root",
+    "id": 1059,
+    "type": "e9215e72-9549-4dfb-9e90-c510d2e94e14",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "subgraph"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1055,
+    "type": "CFGGuider",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1056,
+    "type": "SamplerCustomAdvanced",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1057,
+    "type": "RandomNoise",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1054,
+    "type": "BasicScheduler",
+    "mode": 0,
+    "pack": "ComfyUI",
+    "kind": "backend"
+  },
+  {
+    "scope": "Speed Spectral Diff. High Res Sampler",
+    "id": 1184,
+    "type": "AiorbustSpeedHDSampler",
+    "mode": 0,
+    "pack": "AIO-Bust-BeyondReality-local",
+    "kind": "backend"
   }
 ]
