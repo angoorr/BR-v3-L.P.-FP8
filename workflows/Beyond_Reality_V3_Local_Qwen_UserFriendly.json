@@ -2643,8 +2643,7 @@
           "links": [
             3131,
             2793,
-            2794,
-            3283
+            2794
           ]
         }
       ],
@@ -3315,8 +3314,7 @@
           "name": "CLIP",
           "type": "CLIP",
           "links": [
-            17,
-            3268
+            17
           ]
         }
       ],
@@ -3560,7 +3558,7 @@
       "flags": {},
       "order": 80,
       "mode": 0,
-      "title": "Main pass 1 | Euler / beta / 12 complete",
+      "title": "Main pass | ClownShark Euler / simple / 8 complete",
       "inputs": [
         {
           "name": "model",
@@ -3605,14 +3603,15 @@
         {
           "name": "output",
           "type": "LATENT",
-          "links": null
+          "links": [
+            3005,
+            3175
+          ]
         },
         {
           "name": "denoised",
           "type": "LATENT",
-          "links": [
-            3263
-          ]
+          "links": null
         },
         {
           "name": "options",
@@ -3624,10 +3623,10 @@
         "Node name for S&R": "ClownsharKSampler_Beta"
       },
       "widgets_values": [
-        0.0,
+        1.0,
         "linear/euler",
-        "beta",
-        12,
+        "simple",
+        8,
         -1,
         1,
         1.0,
@@ -3720,12 +3719,6 @@
           "strengthTwo": null
         },
         {
-          "on": true,
-          "lora": "krea-smartphone-photo-slider.safetensors",
-          "strength": 1.5,
-          "strengthTwo": null
-        },
-        {
           "on": false,
           "lora": "SchmusRealism_Flyaways.safetensors",
           "strength": -0.5,
@@ -3784,7 +3777,7 @@
       ],
       "color": "#222",
       "bgcolor": "#000",
-      "title": "Pass 1 LoRAs | Mila + Smartphone Slider"
+      "title": "Main LoRAs | Mila and optional styling"
     },
     {
       "id": 1175,
@@ -4849,8 +4842,7 @@
           "links": [
             3165,
             3166,
-            3194,
-            3276
+            3194
           ]
         }
       ],
@@ -5144,8 +5136,7 @@
           "name": "output",
           "type": "MODEL",
           "links": [
-            3170,
-            3267
+            3170
           ]
         }
       ],
@@ -5177,8 +5168,7 @@
           "name": "BOOLEAN",
           "type": "BOOLEAN",
           "links": [
-            3173,
-            3273
+            3173
           ]
         }
       ],
@@ -6829,7 +6819,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "14 must be OFF for these. 05 switches checkpoint loader, 06 attention patch, 07 memory-saving VAE. 08/09 add optional local detail passes. 24 OFF uses clean RawGirl with Mila only. Turn it ON to use the Smartphone Slider and both ClownShark passes."
+        "14 must be OFF for these. 05 switches checkpoint loader, 06 attention patch, 07 memory-saving VAE. 08/09 add optional local detail passes."
       ]
     },
     {
@@ -7093,7 +7083,7 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "24 OFF is the clean baseline: RawGirl V2 FP8 + Mila, native Euler/beta, 12 full steps. 24 ON uses the two-pass Smartphone Slider preset. Use the same fixed seed and manual prompt to compare. Final export stays 1080 × 1440 JPEG."
+        "The main route runs one full ClownShark pass with Euler/simple, 8 steps, CFG 1 and denoise 1. Eta 1 supplies ancestral noise. The fixed seed is shared with the older one-pass preset. Final export is 1080 × 1440 JPEG."
       ]
     },
     {
@@ -7309,101 +7299,8 @@
         "Node name for S&R": "MarkdownNote"
       },
       "widgets_values": [
-        "# What each switch changes\n\n**Prompt controls**\n- **01 Auto prompt** uses the local Qwen model to write the prompt. OFF uses your own text.\n- **02 Use inspiration photo** gives Qwen photo A to describe. OFF uses your text idea. Photo A guides the words only.\n- **03 Apply written edits** adds your written changes when Qwen is using photo A. OFF asks Qwen for the photo description alone.\n- **04 Batch inspiration** uses the batch queue instead of the single photo A. It applies when 01 and 02 are ON.\n\n**Main Krea2 route (14 OFF)**\n- **05 W8A8 loader** switches how the checkpoint is loaded and run. OFF uses the standard loader. It can affect memory use and results.\n- **06 Comfy Kitchen attention** changes how the model calculates attention. It can affect speed, memory and small output details.\n- **07 Tiled VAE decode** converts the generated image in tiles to reduce peak GPU memory. It can take longer and may show seams.\n- **08 Main face / skin detail** reworks the selected areas, such as the face. It can change texture or soften the candid look. Hair is controlled separately inside the detailer.\n- **09 Main eye detail** reworks detected eye areas. It can sharpen eyes or alter their appearance. It uses its eye detector and SAM weights.\n\n**Depth Control route (14 ON)**\n- **10 ControlNet SageAttention** changes the attention implementation for this route. It mainly affects speed and GPU memory.\n- **11 Use local prompt for ControlNet** shares the prompt from the main prompt controls. OFF uses the separate ControlNet text box.\n- **12 ControlNet face / skin detail** reworks selected regions on the Depth Control result.\n- **13 ControlNet eye detail** reworks detected eye areas on the Depth Control result.\n- **14 ControlNet** uses photo B's depth to guide the scene and switches to the Beyondrealism checkpoint and its separate LoRA stack. OFF uses the main RawGirl route. The three internal image switches follow 14 for the base, face and eye stages.\n\n**Refinement and final effects**\n- **16 Skin texture detailer** applies the selected skin-texture finish after either route. Its impact depends on the detailer's strength. It uses SAM3 and the texture model.\n- **17 FameGrid color finish** changes the final colors and tones using that node's saved settings.\n- **18 Realism Injector** adds the simulated capture imperfections enabled inside that node.\n- **19 CRT effects** adds the CRT suite's enabled processing. It can give the image a screen-like finish.\n- **20 Camera look** applies the saved camera-style processing. It is part of the default iPhone look.\n- **21 ISO grain** adds the saved ISO 200 noise texture. It is part of the default look.\n- **22 MoreJPEG** adds the saved JPEG compression look. The final JPG saver still runs with 22 OFF.\n- **23 Master post effects** enables the 17–22 chain. OFF skips that chain, with 16 still available separately.\n\nThe three internal prompt switches follow 01–03. Switch 15 was the removed second pass. The three new optional LoRAs are in the main stack and start OFF. Keep 05 OFF for the FP8 preset to use the standard loader. Mila and Flyaways are enabled. Try Detailer-KREA2 by itself if you want extra detail. Describe the real light, fabrics, surroundings and small imperfections in the scene. Ask for a sharp background when it matches the reference. Qwen selects the Q5_K_P GGUF and loads the matching BF16 projector from the same folder for photo prompts.\n\nColor Correct applies -15 saturation at the end when 23 is ON. Set it to -20 for a stronger effect.\n\n**24 Smartphone two-pass** adds the Smartphone Slider and both ClownShark passes. OFF uses native Euler with Mila only. For a direct comparison keep the seed and manual prompt fixed."
+        "# What each switch changes\n\n**Prompt controls**\n- **01 Auto prompt** uses the local Qwen model to write the prompt. OFF uses your own text.\n- **02 Use inspiration photo** gives Qwen photo A to describe. OFF uses your text idea. Photo A guides the words only.\n- **03 Apply written edits** adds your written changes when Qwen is using photo A. OFF asks Qwen for the photo description alone.\n- **04 Batch inspiration** uses the batch queue instead of the single photo A. It applies when 01 and 02 are ON.\n\n**Main Krea2 route (14 OFF)**\n- **05 W8A8 loader** switches how the checkpoint is loaded and run. OFF uses the standard loader. It can affect memory use and results.\n- **06 Comfy Kitchen attention** changes how the model calculates attention. It can affect speed, memory and small output details.\n- **07 Tiled VAE decode** converts the generated image in tiles to reduce peak GPU memory. It can take longer and may show seams.\n- **08 Main face / skin detail** reworks the selected areas, such as the face. It can change texture or soften the candid look. Hair is controlled separately inside the detailer.\n- **09 Main eye detail** reworks detected eye areas. It can sharpen eyes or alter their appearance. It uses its eye detector and SAM weights.\n\n**Depth Control route (14 ON)**\n- **10 ControlNet SageAttention** changes the attention implementation for this route. It mainly affects speed and GPU memory.\n- **11 Use local prompt for ControlNet** shares the prompt from the main prompt controls. OFF uses the separate ControlNet text box.\n- **12 ControlNet face / skin detail** reworks selected regions on the Depth Control result.\n- **13 ControlNet eye detail** reworks detected eye areas on the Depth Control result.\n- **14 ControlNet** uses photo B's depth to guide the scene and switches to the Beyondrealism checkpoint and its separate LoRA stack. OFF uses the main RawGirl route. The three internal image switches follow 14 for the base, face and eye stages.\n\n**Refinement and final effects**\n- **16 Skin texture detailer** applies the selected skin-texture finish after either route. Its impact depends on the detailer's strength. It uses SAM3 and the texture model.\n- **17 FameGrid color finish** changes the final colors and tones using that node's saved settings.\n- **18 Realism Injector** adds the simulated capture imperfections enabled inside that node.\n- **19 CRT effects** adds the CRT suite's enabled processing. It can give the image a screen-like finish.\n- **20 Camera look** applies the saved camera-style processing. It is part of the default iPhone look.\n- **21 ISO grain** adds the saved ISO 200 noise texture. It is part of the default look.\n- **22 MoreJPEG** adds the saved JPEG compression look. The final JPG saver still runs with 22 OFF.\n- **23 Master post effects** enables the 17–22 chain. OFF skips that chain, with 16 still available separately.\n\nThe three internal prompt switches follow 01–03. Switch 15 was the removed second pass. The three new optional LoRAs are in the main stack and start OFF. Keep 05 OFF for the FP8 preset to use the standard loader. Mila and Flyaways are enabled. Try Detailer-KREA2 by itself if you want extra detail. Describe the real light, fabrics, surroundings and small imperfections in the scene. Ask for a sharp background when it matches the reference. Qwen selects the Q5_K_P GGUF and loads the matching BF16 projector from the same folder for photo prompts.\n\nColor Correct applies -15 saturation at the end when 23 is ON. Set it to -20 for a stronger effect."
       ]
-    },
-    {
-      "id": 1366,
-      "type": "ClownsharKSampler_Beta",
-      "pos": [
-        2540,
-        4660
-      ],
-      "size": [
-        420,
-        407
-      ],
-      "flags": {},
-      "order": 132,
-      "mode": 0,
-      "title": "Main pass 2 | Munthe-Kaas / KL optimal / 3 complete",
-      "inputs": [
-        {
-          "name": "model",
-          "type": "MODEL",
-          "link": 3274
-        },
-        {
-          "name": "positive",
-          "type": "CONDITIONING",
-          "link": 3278
-        },
-        {
-          "name": "negative",
-          "type": "CONDITIONING",
-          "link": 3279
-        },
-        {
-          "name": "latent_image",
-          "type": "LATENT",
-          "link": 3263
-        },
-        {
-          "name": "sigmas",
-          "type": "SIGMAS",
-          "shape": 7,
-          "link": null
-        },
-        {
-          "name": "guides",
-          "type": "GUIDES",
-          "shape": 7,
-          "link": null
-        },
-        {
-          "name": "options",
-          "type": "OPTIONS",
-          "shape": 7,
-          "link": null
-        }
-      ],
-      "outputs": [
-        {
-          "name": "output",
-          "type": "LATENT",
-          "links": [
-            3285
-          ]
-        },
-        {
-          "name": "denoised",
-          "type": "LATENT",
-          "links": null
-        },
-        {
-          "name": "options",
-          "type": "OPTIONS",
-          "links": null
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "ClownsharKSampler_Beta"
-      },
-      "widgets_values": [
-        0.0,
-        "exponential/res_4s_munthe-kaas",
-        "kl_optimal",
-        3,
-        -1,
-        0.27,
-        1.0,
-        109542645839864,
-        "fixed",
-        "standard",
-        true
-      ],
-      "color": "#322",
-      "bgcolor": "#533"
     },
     {
       "id": 1367,
@@ -7519,504 +7416,6 @@
       ],
       "properties": {
         "Node name for S&R": "PrimitiveBoolean"
-      },
-      "widgets_values": [
-        false
-      ]
-    },
-    {
-      "id": 1370,
-      "type": "Power Lora Loader (rgthree)",
-      "pos": [
-        35,
-        3520
-      ],
-      "size": [
-        455,
-        260
-      ],
-      "flags": {},
-      "order": 136,
-      "mode": 0,
-      "inputs": [
-        {
-          "dir": 3,
-          "name": "model",
-          "shape": 7,
-          "type": "MODEL",
-          "link": 3267
-        },
-        {
-          "dir": 3,
-          "name": "clip",
-          "shape": 7,
-          "type": "CLIP",
-          "link": 3268
-        }
-      ],
-      "outputs": [
-        {
-          "dir": 4,
-          "name": "MODEL",
-          "type": "MODEL",
-          "links": [
-            3269
-          ]
-        },
-        {
-          "dir": 4,
-          "name": "CLIP",
-          "type": "CLIP",
-          "links": [
-            3275,
-            3277
-          ]
-        }
-      ],
-      "properties": {
-        "cnr_id": "rgthree-comfy",
-        "ver": "1.0.2605082257",
-        "Show Strengths": "Single Strength",
-        "Match": "",
-        "Node name for S&R": "Power Lora Loader (rgthree)",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.5.2"
-        }
-      },
-      "widgets_values": [
-        {},
-        {
-          "type": "PowerLoraLoaderHeaderWidget"
-        },
-        {
-          "on": true,
-          "lora": "mila-volkov.safetensors",
-          "strength": 1,
-          "strengthTwo": null
-        },
-        {},
-        ""
-      ],
-      "color": "#222",
-      "bgcolor": "#000",
-      "title": "Clean RawGirl and pass 2 LoRAs | Mila only"
-    },
-    {
-      "id": 1371,
-      "type": "ModelSamplingAuraFlow",
-      "pos": [
-        600,
-        3520
-      ],
-      "size": [
-        281.6627465511757,
-        58
-      ],
-      "flags": {
-        "collapsed": false
-      },
-      "order": 137,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "model",
-          "type": "MODEL",
-          "link": 3269
-        }
-      ],
-      "outputs": [
-        {
-          "name": "MODEL",
-          "type": "MODEL",
-          "links": [
-            3270,
-            3271,
-            3280
-          ]
-        }
-      ],
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.26.2",
-        "Node name for S&R": "ModelSamplingAuraFlow",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.6"
-        }
-      },
-      "widgets_values": [
-        6
-      ],
-      "widgets_values_named": {
-        "shift": 6
-      },
-      "color": "#222",
-      "bgcolor": "#000",
-      "title": "Clean RawGirl and pass 2 | sampling shift"
-    },
-    {
-      "id": 1372,
-      "type": "ModelAttentionBackend",
-      "pos": [
-        600,
-        3630
-      ],
-      "size": [
-        320,
-        110
-      ],
-      "flags": {},
-      "order": 138,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "model",
-          "type": "MODEL",
-          "link": 3270
-        }
-      ],
-      "outputs": [
-        {
-          "name": "MODEL",
-          "type": "MODEL",
-          "links": [
-            3272
-          ]
-        }
-      ],
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.33.3",
-        "Node name for S&R": "ModelAttentionBackend",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.6"
-        }
-      },
-      "widgets_values": [
-        "comfy kitchen attention"
-      ],
-      "widgets_values_named": {
-        "attention": "comfy kitchen attention"
-      },
-      "color": "#2a363b",
-      "bgcolor": "#3f5159",
-      "title": "Pass 2 | Comfy Kitchen attention"
-    },
-    {
-      "id": 1373,
-      "type": "ComfySwitchNode",
-      "title": "Pass 2 | attention selection",
-      "pos": [
-        965,
-        3630
-      ],
-      "size": [
-        410,
-        126
-      ],
-      "flags": {},
-      "order": 139,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "on_false",
-          "type": "MODEL",
-          "link": 3271
-        },
-        {
-          "name": "on_true",
-          "type": "MODEL",
-          "link": 3272
-        },
-        {
-          "name": "switch",
-          "type": "BOOLEAN",
-          "link": 3273,
-          "widget": {
-            "name": "switch"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "name": "output",
-          "type": "MODEL",
-          "links": [
-            3274
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "ComfySwitchNode"
-      },
-      "widgets_values": [
-        true
-      ]
-    },
-    {
-      "id": 1374,
-      "type": "CLIPTextEncode",
-      "pos": [
-        35,
-        3840
-      ],
-      "size": [
-        455,
-        180
-      ],
-      "flags": {},
-      "order": 140,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "clip",
-          "type": "CLIP",
-          "link": 3275
-        },
-        {
-          "name": "text",
-          "type": "STRING",
-          "widget": {
-            "name": "text"
-          },
-          "link": 3276
-        }
-      ],
-      "outputs": [
-        {
-          "name": "CONDITIONING",
-          "type": "CONDITIONING",
-          "links": [
-            3278,
-            3281
-          ]
-        }
-      ],
-      "title": "Pass 2 | positive prompt",
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.25.0",
-        "Node name for S&R": "CLIPTextEncode",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "version": "7.8",
-          "input_ue_unconnectable": {}
-        }
-      },
-      "widgets_values": [
-        "a person sitting on a bed in a bedroom taking a selfie with a light-colored smartphone held in their right hand, wearing a short-sleeved onesie with bright pink sleeves and collar, turquoise body featuring a large white bunny logo and black Japanese-style text below it, the onesie has black side panels and pink trim around the leg openings, legs spread apart with knees bent, left hand resting on their left thigh, sitting on white bedding with a dark tufted headboard behind them, white walls with green ivy vines hanging down, a nightstand visible on the left side with a vase of flowers, a fluffy white rug or blanket on the bed, a pink and black plush toy partially visible on the right side of the bed, even lighting throughout the scene, raw, candid casual amateur snapshot, shot on iphone, even lighting, low dynamic range, detailed skin texture, unretouched, unedited, imperfect composition, clean skin"
-      ],
-      "widgets_values_named": {
-        "text": "a person sitting on a bed in a bedroom taking a selfie with a light-colored smartphone held in their right hand, wearing a short-sleeved onesie with bright pink sleeves and collar, turquoise body featuring a large white bunny logo and black Japanese-style text below it, the onesie has black side panels and pink trim around the leg openings, legs spread apart with knees bent, left hand resting on their left thigh, sitting on white bedding with a dark tufted headboard behind them, white walls with green ivy vines hanging down, a nightstand visible on the left side with a vase of flowers, a fluffy white rug or blanket on the bed, a pink and black plush toy partially visible on the right side of the bed, even lighting throughout the scene, raw, candid casual amateur snapshot, shot on iphone, even lighting, low dynamic range, detailed skin texture, unretouched, unedited, imperfect composition, clean skin"
-      },
-      "color": "#232",
-      "bgcolor": "#353"
-    },
-    {
-      "id": 1375,
-      "type": "CLIPTextEncode",
-      "pos": [
-        600,
-        3840
-      ],
-      "size": [
-        301,
-        88
-      ],
-      "flags": {
-        "collapsed": true
-      },
-      "order": 141,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "clip",
-          "type": "CLIP",
-          "link": 3277
-        }
-      ],
-      "outputs": [
-        {
-          "name": "CONDITIONING",
-          "type": "CONDITIONING",
-          "links": [
-            3279,
-            3282
-          ]
-        }
-      ],
-      "title": "Pass 2 | negative prompt",
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.27.0",
-        "Node name for S&R": "CLIPTextEncode",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.5.2"
-        }
-      },
-      "widgets_values": [
-        ""
-      ],
-      "widgets_values_named": {
-        "text": ""
-      },
-      "color": "#322",
-      "bgcolor": "#533"
-    },
-    {
-      "id": 1376,
-      "type": "PrimitiveBoolean",
-      "title": "24 | Smartphone two-pass (OFF = clean RawGirl)",
-      "pos": [
-        542,
-        1498
-      ],
-      "size": [
-        470,
-        86
-      ],
-      "flags": {},
-      "order": 142,
-      "mode": 0,
-      "inputs": [],
-      "outputs": [
-        {
-          "name": "BOOLEAN",
-          "type": "BOOLEAN",
-          "links": [
-            3286
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "PrimitiveBoolean"
-      },
-      "widgets_values": [
-        false
-      ]
-    },
-    {
-      "id": 1377,
-      "type": "KSampler",
-      "pos": [
-        1216.5350014374576,
-        2670
-      ],
-      "size": [
-        420,
-        275
-      ],
-      "flags": {},
-      "order": 143,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "model",
-          "type": "MODEL",
-          "link": 3280
-        },
-        {
-          "name": "positive",
-          "type": "CONDITIONING",
-          "link": 3281
-        },
-        {
-          "name": "negative",
-          "type": "CONDITIONING",
-          "link": 3282
-        },
-        {
-          "name": "latent_image",
-          "type": "LATENT",
-          "link": 3283
-        }
-      ],
-      "outputs": [
-        {
-          "name": "LATENT",
-          "type": "LATENT",
-          "links": [
-            3284
-          ]
-        }
-      ],
-      "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.31.0",
-        "Node name for S&R": "KSampler",
-        "ue_properties": {
-          "widget_ue_connectable": {},
-          "input_ue_unconnectable": {},
-          "version": "7.6"
-        }
-      },
-      "widgets_values": [
-        109542645839864,
-        "fixed",
-        12,
-        1,
-        "euler",
-        "beta",
-        1
-      ],
-      "color": "#322",
-      "bgcolor": "#533",
-      "title": "Clean RawGirl | native Euler / beta / 12"
-    },
-    {
-      "id": 1378,
-      "type": "ComfySwitchNode",
-      "title": "24 | Select clean or two-pass latent",
-      "pos": [
-        1216.5350014374576,
-        3760
-      ],
-      "size": [
-        410,
-        126
-      ],
-      "flags": {},
-      "order": 144,
-      "mode": 0,
-      "inputs": [
-        {
-          "name": "on_false",
-          "type": "LATENT",
-          "link": 3284
-        },
-        {
-          "name": "on_true",
-          "type": "LATENT",
-          "link": 3285
-        },
-        {
-          "name": "switch",
-          "type": "BOOLEAN",
-          "link": 3286,
-          "widget": {
-            "name": "switch"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "name": "output",
-          "type": "LATENT",
-          "links": [
-            3005,
-            3175
-          ]
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "ComfySwitchNode"
       },
       "widgets_values": [
         false
@@ -8458,7 +7857,7 @@
     ],
     [
       3005,
-      1378,
+      1059,
       0,
       14,
       0,
@@ -8674,7 +8073,7 @@
     ],
     [
       3175,
-      1378,
+      1059,
       0,
       1084,
       0,
@@ -9313,14 +8712,6 @@
       "IMAGE"
     ],
     [
-      3263,
-      1059,
-      1,
-      1366,
-      3,
-      "LATENT"
-    ],
-    [
       3264,
       1367,
       0,
@@ -9342,166 +8733,6 @@
       0,
       1232,
       1,
-      "BOOLEAN"
-    ],
-    [
-      3267,
-      1301,
-      0,
-      1370,
-      0,
-      "MODEL"
-    ],
-    [
-      3268,
-      3,
-      0,
-      1370,
-      1,
-      "CLIP"
-    ],
-    [
-      3269,
-      1370,
-      0,
-      1371,
-      0,
-      "MODEL"
-    ],
-    [
-      3270,
-      1371,
-      0,
-      1372,
-      0,
-      "MODEL"
-    ],
-    [
-      3271,
-      1371,
-      0,
-      1373,
-      0,
-      "MODEL"
-    ],
-    [
-      3272,
-      1372,
-      0,
-      1373,
-      1,
-      "MODEL"
-    ],
-    [
-      3273,
-      1302,
-      0,
-      1373,
-      2,
-      "BOOLEAN"
-    ],
-    [
-      3274,
-      1373,
-      0,
-      1366,
-      0,
-      "MODEL"
-    ],
-    [
-      3275,
-      1370,
-      1,
-      1374,
-      0,
-      "CLIP"
-    ],
-    [
-      3276,
-      1293,
-      1,
-      1374,
-      1,
-      "STRING"
-    ],
-    [
-      3277,
-      1370,
-      1,
-      1375,
-      0,
-      "CLIP"
-    ],
-    [
-      3278,
-      1374,
-      0,
-      1366,
-      1,
-      "CONDITIONING"
-    ],
-    [
-      3279,
-      1375,
-      0,
-      1366,
-      2,
-      "CONDITIONING"
-    ],
-    [
-      3280,
-      1371,
-      0,
-      1377,
-      0,
-      "MODEL"
-    ],
-    [
-      3281,
-      1374,
-      0,
-      1377,
-      1,
-      "CONDITIONING"
-    ],
-    [
-      3282,
-      1375,
-      0,
-      1377,
-      2,
-      "CONDITIONING"
-    ],
-    [
-      3283,
-      1281,
-      0,
-      1377,
-      3,
-      "LATENT"
-    ],
-    [
-      3284,
-      1377,
-      0,
-      1378,
-      0,
-      "LATENT"
-    ],
-    [
-      3285,
-      1366,
-      0,
-      1378,
-      1,
-      "LATENT"
-    ],
-    [
-      3286,
-      1376,
-      0,
-      1378,
-      2,
       "BOOLEAN"
     ]
   ],

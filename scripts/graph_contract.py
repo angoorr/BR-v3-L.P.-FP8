@@ -72,46 +72,19 @@ def check_prompt(source, compiled):
         assert got["class_type"]==original[node]["type"]
         assert got["inputs"][field]==original[node]["widgets_values"][0], (node,field)
     assert compiled["1236"]["inputs"]["weight_dtype"]=="default"
-    first, second = compiled["1059"], compiled["1366"]
-    for sampler, expected in ((first, ("linear/euler", "beta", 12, 1.0)),
-                              (second, ("exponential/res_4s_munthe-kaas", "kl_optimal", 3, 0.27))):
-        assert sampler["class_type"] == "ClownsharKSampler_Beta"
-        inputs = sampler["inputs"]
-        assert tuple(inputs[key] for key in ("sampler_name", "scheduler", "steps", "denoise")) == expected
-        assert (inputs["steps_to_run"], inputs["eta"], inputs["cfg"]) == (-1, 0.0, 1.0), "Finish the noise schedule before decoding"
-    assert first["inputs"]["seed"] == second["inputs"]["seed"]
-    assert first["inputs"]["model"] == ["1303", 0]
-    assert second["inputs"]["model"] == ["1373", 0]
-    assert second["inputs"]["positive"] == ["1374", 0] and second["inputs"]["negative"] == ["1375", 0]
-    assert compiled["1370"]["inputs"]["model"] == compiled["17"]["inputs"]["model"] == ["1301", 0]
-    assert compiled["1370"]["inputs"]["clip"] == compiled["17"]["inputs"]["clip"] == ["3", 0]
-    assert compiled["1371"]["inputs"]["model"] == ["1370", 0]
-    assert compiled["1372"]["inputs"]["model"] == ["1371", 0]
-    assert compiled["1373"]["inputs"]["on_false"] == ["1371", 0]
-    assert compiled["1373"]["inputs"]["on_true"] == ["1372", 0]
-    assert compiled["1373"]["inputs"]["switch"] == ["1302", 0]
-    assert compiled["1374"]["inputs"]["clip"] == compiled["1375"]["inputs"]["clip"] == ["1370", 1]
-    assert compiled["1374"]["inputs"]["text"] == compiled["18"]["inputs"]["text"]
-    assert second["inputs"]["latent_image"] == ["1059", 1]
-    baseline = compiled["1377"]
-    assert baseline["class_type"] == "KSampler"
-    inputs = baseline["inputs"]
-    assert tuple(inputs[key] for key in ("sampler_name", "scheduler", "steps", "denoise", "cfg")) == ("euler", "beta", 12, 1.0, 1.0)
-    assert inputs["seed"] == first["inputs"]["seed"]
-    assert inputs["model"] == ["1371", 0]
-    assert inputs["positive"] == ["1374", 0] and inputs["negative"] == ["1375", 0]
-    route = compiled["1378"]
-    assert route["class_type"] == "ComfySwitchNode"
-    assert route["inputs"] == {"on_false": ["1377", 0], "on_true": ["1366", 0], "switch": ["1376", 0]}
-    assert compiled["1376"]["inputs"]["value"] is False
-    assert all(compiled[str(node)]["inputs"]["samples"] == ["1378", 0] for node in (14,1084))
+    assert [node_id for node_id, value in compiled.items() if value["class_type"] == "ClownsharKSampler_Beta"] == ["1059"]
+    inputs = compiled["1059"]["inputs"]
+    assert tuple(inputs[key] for key in ("sampler_name", "scheduler", "steps", "denoise", "cfg")) == ("linear/euler", "simple", 8, 1.0, 1.0)
+    assert (inputs["eta"], inputs["steps_to_run"], inputs["seed"]) == (1.0, -1, 109542645839864)
+    assert inputs["model"] == ["1303", 0] and inputs["positive"] == ["18", 0] and inputs["negative"] == ["1071", 0]
+    assert all(compiled[str(node)]["inputs"]["samples"] == ["1059", 0] for node in (14,1084))
     correction = compiled["1367"]
     assert correction["class_type"] == "ColorCorrect"
     assert correction["inputs"]["saturation"] == -15
     assert compiled["1340"]["inputs"]["on_true"] == ["1367", 0]
     fixed = compiled["1281"]["inputs"]
     assert (fixed["width"], fixed["height"], fixed["batch_size"]) == (1088, 1440, 1)
-    assert all(compiled[str(node)]["inputs"]["latent_image"] == ["1281", 0] for node in (1059,1191,1377))
+    assert all(compiled[str(node)]["inputs"]["latent_image"] == ["1281", 0] for node in (1059,1191))
     assert compiled["113"]["inputs"]["latent"] == ["1281", 0]
     final = compiled["1368"]["inputs"]
     assert (final["width"], final["height"], final["crop"], final["image"]) == (1080, 1440, "center", ["1340", 0])
@@ -124,7 +97,7 @@ def check_prompt(source, compiled):
     assert compiled["1369"]["inputs"]["value"] is False
     assert compiled["1253"]["inputs"]["texture_model"]=="auto (1xSkinContrast-High-SuperUltraCompact)"
     assert compiled["1253"]["inputs"]["skin_detail_amount"]==0.0
-    for node in (17,1202,1370):
+    for node in (17,1202):
         fixed={x["lora"]: x["strength"] for x in original[node]["widgets_values"] if isinstance(x,dict) and x.get("on")}
         live={x["lora"]: x["strength"] for x in compiled[str(node)]["inputs"].values()
               if isinstance(x,dict) and x.get("on") and "lora" in x}

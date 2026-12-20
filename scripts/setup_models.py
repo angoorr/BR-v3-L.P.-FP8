@@ -33,7 +33,7 @@ PROBE_RETRY_WINDOW = 90
 PRIORITY_ASSETS = frozenset({"raw", "kclip"}) | AUTO_PROMPT_ASSET_IDS
 CHARACTER_TIER_ASSETS = frozenset({"detailed_emotions", "krea2_nud3"})
 EARLY_OPTIONAL_ASSETS = frozenset({
-    "smartphone_slider", "detailer", "details", "real3d", "textfusion", "candid", "flyaways",
+    "detailer", "details", "real3d", "textfusion", "candid", "flyaways",
 })
 
 class PublicResolver(ThreadedResolver):

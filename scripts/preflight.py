@@ -464,15 +464,10 @@ def missing_node_schemas(info, nodes):
 
 
 def verify_early_route(root, assets, original, compiled, send, compile_early):
-    from default_route import AUTO_PROMPT_ASSET_IDS, DEFAULT_ASSET_IDS, bind_selected_branches
+    from default_route import AUTO_PROMPT_ASSET_IDS, DEFAULT_ASSET_IDS
 
     payload = {"prompt": compiled, "extra_data": {"extra_pnginfo": {"workflow": original}}}
     expected = {"22", "1255", "1283", "1294"}
-    two_pass = deepcopy(payload)
-    two_pass["prompt"]["1376"]["inputs"]["value"] = True
-    for variant, sampler in ((payload, "1377"), (two_pass, "1366")):
-        selected = bind_selected_branches(variant)["prompt"]["1378"]["inputs"]
-        assert selected["on_false"] == selected["on_true"] == [sampler, 0], selected
     depth = deepcopy(payload)
     depth["prompt"]["1319"]["inputs"]["value"] = True
     auto = deepcopy(payload)
@@ -502,8 +497,6 @@ def verify_early_route(root, assets, original, compiled, send, compile_early):
             parked.rename(path)
     restored = send(depth)
     assert restored["valid"] and expected <= set(restored["outputs"]), restored["errors"]
-    restored_two_pass = send(two_pass)
-    assert restored_two_pass["valid"] and expected <= set(restored_two_pass["outputs"]), restored_two_pass["errors"]
     eye_detailer = deepcopy(depth)
     eye_detailer["prompt"]["1317"]["inputs"]["value"] = True
     restored_eye = send(eye_detailer)
@@ -514,8 +507,7 @@ def verify_early_route(root, assets, original, compiled, send, compile_early):
     assert restored_refine["valid"] and expected <= set(restored_refine["outputs"]), restored_refine["errors"]
     return {"optional_files_hidden": len(hidden), "default_outputs": sorted(ready["outputs"]),
             "auto_prompt_outputs": sorted(auto_ready["outputs"]),
-            "depth_requires_weights": True, "restored_depth_and_eye_validate": True,
-            "two_pass_outputs": sorted(restored_two_pass["outputs"])}
+            "depth_requires_weights": True, "restored_depth_and_eye_validate": True}
 
 
 def run():

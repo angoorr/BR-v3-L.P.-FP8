@@ -515,12 +515,10 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
-        self.assertEqual(len(counts), 29)
-        self.assertEqual(sum(counts.values()), 86)
+        self.assertEqual(len(counts), 28)
+        self.assertEqual(sum(counts.values()), 85)
         self.assertEqual({key: counts[key] for key in m.CHARACTER_TIER_ASSETS},
                          {"detailed_emotions": 1, "krea2_nud3": 1})
-        self.assertEqual(counts["smartphone_slider"], 1)
-        self.assertIn("smartphone_slider", m.EARLY_OPTIONAL_ASSETS)
         self.assertEqual(m.DEFAULT_ASSET_IDS, {"raw", "kclip", "wan"})
         self.assertEqual([counts[k] for k in ("raw", "kclip")], [8, 8])
         self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
@@ -533,13 +531,13 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(m.planned_range_count(character, 457_112_024, None), 2)
         self.assertEqual(m.planned_range_count(character, 2_000_000_000, None), 2)
 
-    async def test_all_88_ranges_fit_real_96_connection_connector(self):
+    async def test_all_87_ranges_fit_real_96_connection_connector(self):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
         counts["mila"] = 2
         total = sum(counts.values())
-        self.assertEqual(total, 88)
+        self.assertEqual(total, 87)
         scheduler = m.RangeScheduler(96, m.PRIORITY_ASSETS, grace=0, secondary={"beyond"})
         received = 0
         all_arrived = asyncio.Event()
@@ -642,7 +640,7 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                 self.assertLess(started.index("flyaways"), started.index("raw"))
                 self.assertLess(started.index("beyond"), started.index("depth"))
                 self.assertTrue(all(started.index("mila") < started.index(lora) < started.index("beyond")
-                                    for lora in m.CHARACTER_TIER_ASSETS | {"smartphone_slider"}))
+                                    for lora in m.CHARACTER_TIER_ASSETS))
                 release_default.set()
                 await asyncio.wait_for(default_verified.wait(), 5)
                 self.assertFalse(prompt_ready.exists())

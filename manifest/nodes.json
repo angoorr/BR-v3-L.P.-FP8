@@ -1401,14 +1401,6 @@
   },
   {
     "scope": "root",
-    "id": 1366,
-    "type": "ClownsharKSampler_Beta",
-    "mode": 0,
-    "pack": "RES4LYF",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
     "id": 1367,
     "type": "ColorCorrect",
     "mode": 0,
@@ -1430,77 +1422,5 @@
     "mode": 0,
     "kind": "backend",
     "pack": "ComfyUI"
-  },
-  {
-    "scope": "root",
-    "id": 1370,
-    "type": "Power Lora Loader (rgthree)",
-    "mode": 0,
-    "pack": "rgthree-comfy",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1371,
-    "type": "ModelSamplingAuraFlow",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1372,
-    "type": "ModelAttentionBackend",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1373,
-    "type": "ComfySwitchNode",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1374,
-    "type": "CLIPTextEncode",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1375,
-    "type": "CLIPTextEncode",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1376,
-    "type": "PrimitiveBoolean",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1377,
-    "type": "KSampler",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
-    "id": 1378,
-    "type": "ComfySwitchNode",
-    "mode": 0,
-    "pack": "ComfyUI",
-    "kind": "backend"
   }
 ]

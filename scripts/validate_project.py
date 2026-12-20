@@ -12,7 +12,7 @@ def read(relative):
 workflow_path=ROOT/"workflows"/WORKFLOW_NAME
 raw=workflow_path.read_bytes()
 audit=read("manifest/graph-audit.json")[Path(WORKFLOW_NAME).stem]
-expected_sha256="c2b41ab1501721ca4d471f22ebf1c4c199db793b657021cbc46835c464e13ba9"
+expected_sha256="55e779b52426f26c5c47b160712c304451c41478d291caa1ffd9f87decc766f4"
 actual_sha256=hashlib.sha256(raw).hexdigest()
 if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
     raise SystemExit(f"Workflow SHA-256 mismatch for workflows/{WORKFLOW_NAME}. "
@@ -21,26 +21,21 @@ if actual_sha256 != expected_sha256 or audit["sha256"] != expected_sha256:
 graph=json.loads(raw)
 scopes=list(stages(graph))
 assert len(scopes)==5
-assert sum(len(g["nodes"]) for g in scopes)==188
-assert sum(len(g["links"]) for g in scopes)==311
+assert sum(len(g["nodes"]) for g in scopes)==178
+assert sum(len(g["links"]) for g in scopes)==290
 topology(graph)
 main_nodes = {node["id"]: node for node in graph["nodes"]}
-for node_id, sampler, scheduler, steps, denoise in (
-    (1059, "linear/euler", "beta", 12, 1.0),
-    (1366, "exponential/res_4s_munthe-kaas", "kl_optimal", 3, 0.27),
-):
-    node = main_nodes[node_id]
-    assert node["type"] == "ClownsharKSampler_Beta"
-    assert node["widgets_values"][:7] == [0.0, sampler, scheduler, steps, -1, denoise, 1.0], node_id
+assert [node["id"] for node in graph["nodes"] if node["type"] == "ClownsharKSampler_Beta"] == [1059]
+assert main_nodes[1059]["widgets_values"][:7] == [1.0, "linear/euler", "simple", 8, -1, 1, 1.0]
 switches = {n["id"]: n["widgets_values"][0] for n in graph["nodes"] if n["type"] == "PrimitiveBoolean"}
-assert len(switches) == 24
-assert switches[1369] is switches[1376] is False
+assert len(switches) == 23
+assert switches[1369] is False
 assert {node for node, enabled in switches.items() if enabled} == {1302, 1310, 1339}
 fingerprint={(g.get("name","root"),n["id"],n["type"],n["mode"]) for g in scopes for n in g["nodes"]}
 nodes=read("manifest/nodes.json")
 assert fingerprint=={(n["scope"],n["id"],n["type"],n["mode"]) for n in nodes}
 assets=read("manifest/assets.lock.json")
-assert len(assets)==len({a["destination"] for a in assets})==29
+assert len(assets)==len({a["destination"] for a in assets})==28
 prohibited={"breast_size_v2_krea2_loraholic.safetensors","ass_v2_krea2_loraholic.safetensors","k41ajnkv2_000002750.safetensors"}
 assert all(x.encode() not in raw for x in prohibited)
 for a in assets:
@@ -74,13 +69,8 @@ assert replacement["bytes"] == 228_587_712
 assert replacement["sha256"] == "8217d7ab562b370957960525875f3f3953ee9886f643adfb1a6e268b0fbb228d"
 assert b"bettershi.safetensors" not in raw and "bettershi" not in {a["id"] for a in assets}
 
-slider=next(a for a in assets if a["id"]=="smartphone_slider")
-assert slider["urls"][0] == "https://civitai.red/api/download/models/3151907?fileId=3032561"
-assert slider["anonymous_urls"] == [slider["urls"][1]]
-assert slider["urls"][1] == "https://huggingface.co/reverentelusarca/elusarcas-krea2-smartphone-photography-lora/resolve/de7c66a2f0078d2c17bcc02b1802f3e84104f285/krea-smartphone-photo-slider.safetensors"
-assert slider["bytes"] == 28_627_768
-assert slider["sha256"] == "6468a57747ee8953036aedc28eba2034ad6355789151f4f85ef63260ed3fa2ce"
-
+for removed in (b"krea-smartphone-photo-slider", b"reverentelusarca"):
+    assert removed not in raw and removed not in (ROOT/"manifest/assets.lock.json").read_bytes()
 raw_asset=next(a for a in assets if a["id"]=="raw")
 flyaways=next(a for a in assets if a["id"]=="flyaways")
 beyond=next(a for a in assets if a["id"]=="beyond")
@@ -125,14 +115,7 @@ assert switches[1300] is False and switches[1319] is False
 for node in (1190, 1236):
     selected = next(n for n in graph["nodes"] if n["id"] == node)
     assert selected["widgets_values"][0] == selected["widgets_values_named"]["unet_name"] == raw_name
-assert {x["lora"] for x in main_loras if isinstance(x, dict) and x.get("on")} == {
-    "mila-volkov.safetensors", "krea-smartphone-photo-slider.safetensors",
-}
 assert {x["lora"]: x["strength"] for x in main_loras if isinstance(x, dict) and x.get("on")} == {
-    "mila-volkov.safetensors": 1.0, "krea-smartphone-photo-slider.safetensors": 1.5,
-}
-second_loras = next(node["widgets_values"] for node in graph["nodes"] if node["id"] == 1370)
-assert {x["lora"]: x["strength"] for x in second_loras if isinstance(x, dict) and x.get("on")} == {
     "mila-volkov.safetensors": 1.0,
 }
 packs=read("manifest/packs.json")
@@ -182,4 +165,4 @@ actual_context_excludes = {line.strip() for line in (ROOT / ".dockerignore").rea
                            if line.strip() and not line.lstrip().startswith("#")}
 assert actual_context_excludes == required_context_excludes, "Restore the release ZIP's root .dockerignore"
 
-print("Verified friendly workflow, 188 nodes, 311 links, raw iPhone defaults and package structure.")
+print("Verified friendly workflow, 178 nodes, 290 links, raw iPhone defaults and package structure.")
