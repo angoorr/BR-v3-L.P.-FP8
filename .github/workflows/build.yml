@@ -172,6 +172,8 @@ jobs:
           cp "$RUNNER_TEMP/beyondreality-candidate.json" outputs/image-manifest/linux-amd64.json
           cp "$RUNNER_TEMP/beyondreality-base.json" outputs/image-manifest/runtime-linux-amd64.json
           cp "$RUNNER_TEMP/beyondreality-layer-reuse.json" outputs/image-manifest/runtime-layer-reuse.json
+          # Record the exact platform image to deploy, with a verified mirror preferred below when configured.
+          printf '%s\n' "$platform_ref" > outputs/image-manifest/runpod-image-reference.txt
           jq -r '"Four runtime payloads: \([.payload_layers[].compressed_bytes] | join(", ")) bytes. Largest: \(.largest_payload_compressed_bytes) bytes."' \
             outputs/image-manifest/runtime-layer-reuse.json >> "$GITHUB_STEP_SUMMARY"
           if ! jq -e .payload_target_met outputs/image-manifest/runtime-layer-reuse.json >/dev/null; then
@@ -219,8 +221,10 @@ jobs:
             mirror_hash=$(sha256sum "$RUNNER_TEMP/beyondreality-mirror.json")
             [[ "sha256:${mirror_hash%% *}" == "${platform_ref##*@}" ]]
             printf '%s\n' "$mirror_ref" > outputs/image-manifest/mirror-reference-amd64.txt
+            printf '%s\n' "$mirror_ref" > outputs/image-manifest/runpod-image-reference.txt
             printf 'Verified mirror: %s\n' "$mirror_ref" >> "$GITHUB_STEP_SUMMARY"
           fi
+          printf 'RunPod image: %s\n' "$(cat outputs/image-manifest/runpod-image-reference.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload published image manifest
         if: always() && hashFiles('outputs/image-manifest/linux-amd64.json') != ''
         uses: actions/upload-artifact@v4
