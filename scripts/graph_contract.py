@@ -67,11 +67,30 @@ def check_prompt(source, compiled):
     for node_id, node in original.items():
         if node["type"] == "PrimitiveBoolean" and str(node_id) in compiled:
             assert compiled[str(node_id)]["inputs"]["value"] is node["widgets_values"][0], (node_id, "switch default")
-    for node, field in [(1236,"unet_name"),(1199,"unet_name"),(1292,"model"),(3,"clip_name"),(2,"vae_name")]:
+    for node, field in [(1236,"unet_name"),(1190,"unet_name"),(1292,"model"),(3,"clip_name"),(2,"vae_name")]:
         got=compiled[str(node)]
         assert got["class_type"]==original[node]["type"]
         assert got["inputs"][field]==original[node]["widgets_values"][0], (node,field)
     assert compiled["1236"]["inputs"]["weight_dtype"]=="default"
+    assert "1199" not in compiled
+    assert compiled["1202"]["inputs"]["model"] == ["1236", 0]
+    depth_sampling = compiled["1203"]["inputs"]
+    assert depth_sampling["model"] == ["1202", 0] and depth_sampling["shift"] == 6
+    assert compiled["1204"]["inputs"]["model"] == ["1203", 0]
+    depth_attention = compiled["1311"]["inputs"]
+    assert depth_attention["on_false"] == ["1203", 0] and depth_attention["on_true"] == ["1204", 0]
+    assert compiled["114"]["inputs"]["model"] == ["1311", 0]
+    depth_apply = compiled["115"]["inputs"]
+    assert depth_apply["model"] == ["114", 0] and depth_apply["control_latent"] == ["113", 0]
+    depth_sampler = compiled["1191"]["inputs"]
+    assert depth_sampler["model"] == ["115", 0] and depth_sampler["positive"] == ["1205", 0]
+    assert tuple(depth_sampler[key] for key in ("sampler_name", "scheduler", "steps", "cfg", "denoise")) == (
+        "euler_ancestral", "beta", 8, 1, 1,
+    )
+    depth_prompt = compiled["1314"]["inputs"]
+    assert depth_prompt["on_true"] == compiled["18"]["inputs"]["text"] == ["1293:317", 0]
+    assert depth_prompt["on_false"] == ["1312", 0] and depth_prompt["switch"] == ["1313", 0]
+    assert compiled["1205"]["inputs"]["text"] == ["1314", 0]
     expected_classes = {1054: "BasicScheduler", 1055: "CFGGuider", 1056: "SamplerCustomAdvanced",
                         1057: "RandomNoise", 1184: "AiorbustSpeedHDSampler"}
     for node_id, class_type in expected_classes.items():

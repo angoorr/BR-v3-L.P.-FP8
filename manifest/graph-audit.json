@@ -1,8 +1,8 @@
 {
   "Beyond_Reality_V3_Local_Qwen_UserFriendly": {
-    "sha256": "921597a6f72f29a35ae5fd508e7679382f6f7ef1adef442f05eee1250001e87a",
+    "sha256": "dc90003ae3489aea1604bfa313c14f8cc6a47ebff0a1a0cfe4ed24e63d2728ba",
     "scopes": 6,
-    "nodes": 183,
+    "nodes": 182,
     "links": 306
   }
 }

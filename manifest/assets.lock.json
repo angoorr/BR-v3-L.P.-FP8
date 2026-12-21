@@ -72,28 +72,6 @@
     }
   },
   {
-    "bytes": 12820119020,
-    "sha256": "94d92700fc45200ef053895ec5655d4f64a69b924c1efaa457521dfc22bd5e00",
-    "urls": [
-      "https://huggingface.co/dci05049/krea2/resolve/62475043ab2225e968e4c5f1f58a279102cd0302/beyondrealismnsfwkrea2.safetensors"
-    ],
-    "proof": "https://huggingface.co/api/models/dci05049/krea2/revision/main?blobs=true",
-    "probe": {
-      "status": 206,
-      "content_range": "bytes 8-45983/12820119020",
-      "exact": true
-    },
-    "gated": false,
-    "id": "beyond",
-    "max_parallel_ranges": 6,
-    "destination": "diffusion_models/beyondrealismnsfwkrea2.safetensors",
-    "nodes": [
-      1199
-    ],
-    "identity_source": "https://huggingface.co/api/models/dci05049/krea2/revision/main?blobs=true",
-    "source_requested": "https://huggingface.co/dci05049/krea2/resolve/main/beyondrealismnsfwkrea2.safetensors"
-  },
-  {
     "bytes": 8875719384,
     "sha256": "36f3ff447ef59201722e8f9ce6020c9819fdcfba6aa2608c4e09b1c0ce114e34",
     "urls": [

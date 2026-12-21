@@ -515,13 +515,13 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
-        self.assertEqual(len(counts), 28)
-        self.assertEqual(sum(counts.values()), 85)
+        self.assertEqual(len(counts), 27)
+        self.assertEqual(sum(counts.values()), 79)
         self.assertEqual({key: counts[key] for key in m.CHARACTER_TIER_ASSETS},
                          {"detailed_emotions": 1, "krea2_nud3": 1})
         self.assertEqual(m.DEFAULT_ASSET_IDS, {"raw", "kclip", "wan"})
         self.assertEqual([counts[k] for k in ("raw", "kclip")], [8, 8])
-        self.assertEqual([counts[k] for k in ("beyond", "gguf")], [6, 12])
+        self.assertEqual(counts["gguf"], 12)
         self.assertEqual([counts[k] for k in ("wan", "depthlora", "mmproj")], [3, 2, 5])
         self.assertEqual([counts[k] for k in ("detailer", "flyaways", "depth")], [1, 1, 3])
         self.assertEqual([counts[k] for k in ("useful", "instagram", "snof")], [4, 1, 6])
@@ -531,14 +531,14 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(m.planned_range_count(character, 457_112_024, None), 2)
         self.assertEqual(m.planned_range_count(character, 2_000_000_000, None), 2)
 
-    async def test_all_87_ranges_fit_real_96_connection_connector(self):
+    async def test_all_81_ranges_fit_real_96_connection_connector(self):
         lock = Path(__file__).resolve().parents[1] / "manifest/assets.lock.json"
         assets = json.loads(lock.read_bytes())
         counts = {a["id"]:m.planned_range_count(a,a["bytes"],None) for a in assets}
         counts["mila"] = 2
         total = sum(counts.values())
-        self.assertEqual(total, 87)
-        scheduler = m.RangeScheduler(96, m.PRIORITY_ASSETS, grace=0, secondary={"beyond"})
+        self.assertEqual(total, 81)
+        scheduler = m.RangeScheduler(96, m.PRIORITY_ASSETS, grace=0)
         received = 0
         all_arrived = asyncio.Event()
 
@@ -638,8 +638,7 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(ready.exists())
                 self.assertTrue({"mila", "detailer", "flyaways", "gguf", "mmproj", "depthlora"} <= set(started))
                 self.assertLess(started.index("flyaways"), started.index("raw"))
-                self.assertLess(started.index("beyond"), started.index("depth"))
-                self.assertTrue(all(started.index("mila") < started.index(lora) < started.index("beyond")
+                self.assertTrue(all(started.index("mila") < started.index(lora) < started.index("depth")
                                     for lora in m.CHARACTER_TIER_ASSETS))
                 release_default.set()
                 await asyncio.wait_for(default_verified.wait(), 5)
@@ -655,6 +654,22 @@ class Scheduling(unittest.IsolatedAsyncioTestCase):
                     task.cancel()
                     with contextlib.suppress(asyncio.CancelledError):
                         await task
+
+    async def test_background_reuses_slot_before_priority_is_ready(self):
+        scheduler = m.RangeScheduler(2, {"raw", "gguf"}, grace=0)
+
+        async def download_depth():
+            async with scheduler.slot("depth"):
+                self.assertEqual(scheduler.active.total(), 2)
+
+        async with scheduler.slot("depthlora"):
+            async with scheduler.slot("occupied"):
+                task = asyncio.create_task(download_depth())
+                await asyncio.sleep(0)
+                self.assertFalse(task.done())
+            await asyncio.wait_for(task, timeout=1)
+        self.assertFalse(scheduler.pending)
+        self.assertEqual(scheduler.active.total(), 0)
 
     async def test_priority_jumps_busy_queue_and_regular_files_take_turns(self):
         scheduler = m.RangeScheduler(1, {"raw"}, grace=0, secondary={"beyond"})

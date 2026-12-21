@@ -113,14 +113,6 @@
   },
   {
     "scope": "root",
-    "id": 1199,
-    "type": "OTUNetLoaderW8A8",
-    "mode": 0,
-    "pack": "ComfyUI-INT8-Fast",
-    "kind": "backend"
-  },
-  {
-    "scope": "root",
     "id": 110,
     "type": "LoadImage",
     "mode": 0,

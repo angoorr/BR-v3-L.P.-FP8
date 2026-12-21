@@ -664,7 +664,7 @@ async def main():
     extra_slots = RangeScheduler(
         maximum,
         {asset.get("id") for asset in assets} & PRIORITY_ASSETS,
-        grace=0, secondary={"beyond"},
+        grace=0,
     )
     cooldowns = {}
     resolver = PublicResolver()
@@ -707,8 +707,8 @@ async def main():
         character_tier = [asset for asset in assets if asset.get("id") in CHARACTER_TIER_ASSETS]
         early_ids = DEFAULT_ASSET_IDS | EARLY_OPTIONAL_ASSETS | AUTO_PROMPT_ASSET_IDS | CHARACTER_TIER_ASSETS
         background = [asset for asset in assets if asset.get("id") not in early_ids]
-        background.sort(key=lambda asset: (asset.get("id") != "beyond", asset.get("id") in {"depth", "depthlora"}))
-        log("All configured files queued at startup. Core and Qwen have priority, then Beyondrealism ahead of Depth Control.")
+        background.sort(key=lambda asset: asset.get("id") in {"depth", "depthlora"})
+        log("All configured files queued at startup. Core and Qwen have priority. Depth Control uses background slots.")
         async with asyncio.timeout(timeout):
             async with asyncio.TaskGroup() as group:
                 prompting_jobs = [group.create_task(task(asset)) for asset in prompting]

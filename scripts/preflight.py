@@ -497,6 +497,15 @@ def verify_early_route(root, assets, original, compiled, send, compile_early):
             parked.rename(path)
     restored = send(depth)
     assert restored["valid"] and expected <= set(restored["outputs"]), restored["errors"]
+    depth_auto = deepcopy(auto)
+    depth_auto["prompt"]["1319"]["inputs"]["value"] = True
+    restored_depth_auto = send(depth_auto)
+    assert restored_depth_auto["valid"] and expected <= set(restored_depth_auto["outputs"]), restored_depth_auto["errors"]
+    depth_manual = deepcopy(depth)
+    depth_manual["prompt"]["1313"]["inputs"]["value"] = False
+    depth_manual["prompt"]["1310"]["inputs"]["value"] = False
+    restored_depth_manual = send(depth_manual)
+    assert restored_depth_manual["valid"] and expected <= set(restored_depth_manual["outputs"]), restored_depth_manual["errors"]
     eye_detailer = deepcopy(depth)
     eye_detailer["prompt"]["1317"]["inputs"]["value"] = True
     restored_eye = send(eye_detailer)
@@ -507,7 +516,8 @@ def verify_early_route(root, assets, original, compiled, send, compile_early):
     assert restored_refine["valid"] and expected <= set(restored_refine["outputs"]), restored_refine["errors"]
     return {"optional_files_hidden": len(hidden), "default_outputs": sorted(ready["outputs"]),
             "auto_prompt_outputs": sorted(auto_ready["outputs"]),
-            "depth_requires_weights": True, "restored_depth_and_eye_validate": True}
+            "depth_requires_weights": True, "restored_depth_and_eye_validate": True,
+            "depth_with_auto_prompt_validates": True, "depth_manual_without_sage_validates": True}
 
 
 def run():
